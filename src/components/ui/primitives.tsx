@@ -13,7 +13,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = 'primary', size = 'md', type = 'button', ...props }, ref) => {
     const variants: Record<NonNullable<ButtonProps['variant']>, string> = {
       primary:
-        'bg-gradient-to-r from-red-600 to-orange-500 text-white hover:from-red-500 hover:to-orange-400 shadow-lg shadow-orange-950/30 border border-orange-500/20',
+        'bg-amber-400 text-slate-950 hover:bg-amber-300 shadow-lg shadow-orange-950/30 border border-orange-500/20',
       secondary: 'bg-zinc-800 text-zinc-100 hover:bg-zinc-700 border border-zinc-700',
       outline: 'bg-transparent text-zinc-200 hover:bg-zinc-800/70 border border-zinc-700',
       ghost: 'bg-transparent text-zinc-300 hover:bg-zinc-800/70 hover:text-zinc-100',
@@ -23,7 +23,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     const sizes: Record<NonNullable<ButtonProps['size']>, string> = {
       sm: 'h-8 px-3 text-xs rounded-lg',
-      md: 'h-10 px-4 text-sm rounded-xl',
+      md: 'h-11 px-4 text-sm rounded-xl',
       lg: 'h-11 px-5 text-sm rounded-xl',
       icon: 'h-9 w-9 rounded-lg',
     };
@@ -52,7 +52,7 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
   return (
     <div
       className={cn(
-        'rounded-2xl border border-zinc-800/90 bg-[#141419] text-zinc-100 shadow-sm',
+        'arena-card rounded-2xl border text-zinc-100',
         className
       )}
       {...props}
@@ -61,7 +61,7 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
 }
 
 export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('flex flex-col space-y-1 p-5 pb-3', className)} {...props} />;
+  return <div className={cn('flex flex-col space-y-1 p-4 sm:p-5 pb-3', className)} {...props} />;
 }
 
 export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
@@ -74,11 +74,11 @@ export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHead
 }
 
 export function CardDescription({ className, ...props }: React.HTMLAttributes<HTMLParagraphElement>) {
-  return <p className={cn('text-xs text-zinc-400', className)} {...props} />;
+  return <p className={cn('text-sm text-zinc-400', className)} {...props} />;
 }
 
 export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('p-5 pt-2', className)} {...props} />;
+  return <div className={cn('p-4 sm:p-5 pt-2', className)} {...props} />;
 }
 
 // ============================================================================
@@ -87,7 +87,7 @@ export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDi
 export function Label({ className, ...props }: React.LabelHTMLAttributes<HTMLLabelElement>) {
   return (
     <label
-      className={cn('block text-xs font-medium text-zinc-300 mb-1.5', className)}
+      className={cn('block text-sm font-medium text-zinc-300 mb-2', className)}
       {...props}
     />
   );
@@ -100,7 +100,7 @@ export const Input = React.forwardRef<
   <input
     ref={ref}
     className={cn(
-      'flex h-10 w-full rounded-xl border border-zinc-800 bg-[#0d0d11] px-3.5 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-orange-500/70 focus:outline-none focus:ring-2 focus:ring-orange-500/20 disabled:cursor-not-allowed disabled:opacity-50',
+      'flex h-12 w-full rounded-xl border border-zinc-800 bg-[#0c131e] px-3.5 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-orange-500/70 focus:outline-none focus:ring-2 focus:ring-orange-500/20 disabled:cursor-not-allowed disabled:opacity-50',
       className
     )}
     {...props}
@@ -115,7 +115,7 @@ export const Textarea = React.forwardRef<
   <textarea
     ref={ref}
     className={cn(
-      'flex min-h-[84px] w-full rounded-xl border border-zinc-800 bg-[#0d0d11] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-orange-500/70 focus:outline-none focus:ring-2 focus:ring-orange-500/20 disabled:cursor-not-allowed disabled:opacity-50',
+      'flex min-h-[84px] w-full rounded-xl border border-zinc-800 bg-[#0c131e] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-orange-500/70 focus:outline-none focus:ring-2 focus:ring-orange-500/20 disabled:cursor-not-allowed disabled:opacity-50',
       className
     )}
     {...props}
@@ -130,7 +130,7 @@ export const Select = React.forwardRef<
   <select
     ref={ref}
     className={cn(
-      'flex h-10 w-full rounded-xl border border-zinc-800 bg-[#0d0d11] px-3 py-2 text-sm text-zinc-100 focus:border-orange-500/70 focus:outline-none focus:ring-2 focus:ring-orange-500/20 disabled:cursor-not-allowed disabled:opacity-50',
+      'flex h-10 w-full rounded-xl border border-zinc-800 bg-[#0c131e] px-3 py-2 text-sm text-zinc-100 focus:border-orange-500/70 focus:outline-none focus:ring-2 focus:ring-orange-500/20 disabled:cursor-not-allowed disabled:opacity-50',
       className
     )}
     {...props}
