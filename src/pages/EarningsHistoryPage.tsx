@@ -1,3 +1,5 @@
+import { uploadEvidence } from '@/services/evidence';
+import { EvidenceInput, EvidenceImage } from '@/components/shared/TournamentEvidence';
 import { useAuth } from '@/contexts/AuthContext';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -75,6 +77,8 @@ export function EarningsHistoryPage() {
   const [editDescription, setEditDescription] = useState('');
   const [editPaidConfirmed, setEditPaidConfirmed] = useState(false);
   const [editReason, setEditReason] = useState('');
+  const [editStandings,setEditStandings] = useState<File|null>(null);
+  const [editCertificate,setEditCertificate] = useState<File|null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
 
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -151,6 +155,7 @@ export function EarningsHistoryPage() {
     setEditTournamentType(earning.tournament_type ?? '');
     setEditEarnedAtLocal(toISTDatetimeLocalValue(earning.earned_at));
     setEditDescription(earning.description ?? '');
+    setEditStandings(null); setEditCertificate(null);
     setEditPaidConfirmed(false);
     setEditReason('');
     try {
@@ -214,7 +219,11 @@ export function EarningsHistoryPage() {
         adjustmentReason: editReason,
       };
       if (editResult === 'unknown') await updateEarningRPC({...common, amountPaise: paise});
-      else await updateTournamentRPC({...common, prizeMoneyPaise: paise, entryFeePaise: fee, result: editResult, position: pos, standingsPath: selectedEarning.standings_path, certificatePath: selectedEarning.certificate_path});
+      else {
+        const standingsPath = editStandings ? await uploadEvidence(editStandings) : selectedEarning.standings_path;
+        const certificatePath = editCertificate ? await uploadEvidence(editCertificate) : selectedEarning.certificate_path;
+        await updateTournamentRPC({...common, prizeMoneyPaise: paise, entryFeePaise: fee, result: editResult, position: pos, standingsPath, certificatePath});
+      }
       toast.success('Earning updated and original snapshot allocations recalculated.');
       setEditOpen(false);
       await loadData();
@@ -492,6 +501,7 @@ export function EarningsHistoryPage() {
               <div>Entry fee: {selectedEarning.entry_fee_paise == null ? 'Unknown' : formatPaiseToINR(selectedEarning.entry_fee_paise)}</div>
               <div>Player pool: {formatPaiseToINR(selectedEarning.amount_paise)}</div>
             </div>
+            <div className="grid gap-3 sm:grid-cols-2">{selectedEarning.standings_path && <EvidenceImage path={selectedEarning.standings_path} label="Overall standings"/>}{selectedEarning.certificate_path && <EvidenceImage path={selectedEarning.certificate_path} label="Certificate"/>}</div>
             {selectedEarning.description && (
               <p className="rounded-xl border border-zinc-800 bg-[#0d0d11] p-3 text-xs text-zinc-300">
                 {selectedEarning.description}
@@ -594,6 +604,7 @@ export function EarningsHistoryPage() {
             />
           </div>
 
+          {editResult !== 'unknown' && <div className="grid gap-3 sm:grid-cols-2"><EvidenceInput key={selectedEarning?.id+'-s'} label="Replace standings (optional)" onChange={setEditStandings}/><EvidenceInput key={selectedEarning?.id+'-c'} label="Replace certificate (optional)" onChange={setEditCertificate}/></div>}
           {selectedTotalPaid > 0 && (
             <div className="space-y-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-200">
               <p className="font-semibold text-amber-300">
