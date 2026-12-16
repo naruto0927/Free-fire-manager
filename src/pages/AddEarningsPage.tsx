@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, Users, IndianRupee, Clock } from 'lucide-react';
 import { toast } from 'sonner';
-import { fetchActivePlayers, fetchAppSettings, recordEarningRPC } from '@/services/api';
+import { fetchActivePlayers, fetchAppSettings, recordTournamentRPC } from '@/services/api';
 import {
   calculateDeterministicSplit,
   formatPaiseToINR,
@@ -48,6 +48,9 @@ export function AddEarningsPage() {
   const [loading, setLoading] = useState(true);
 
   const [amountInput, setAmountInput] = useState('');
+  const [feeInput, setFeeInput] = useState('0');
+  const [result, setResult] = useState<'won' | 'lost'>('won');
+  const [position, setPosition] = useState('');
   const [tournamentName, setTournamentName] = useState('');
   const [tournamentType, setTournamentType] = useState('Local Squad Tournament');
   const [earnedAtLocal, setEarnedAtLocal] = useState(() => toISTDatetimeLocalValue());
@@ -68,7 +71,12 @@ export function AddEarningsPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  const amountPaise = useMemo(() => parseRupeesToPaise(amountInput), [amountInput]);
+  const prizePaise = result === 'lost' ? 0 : parseRupeesToPaise(amountInput);
+  const feePaise = /^0(?:\.0{1,2})?$/.test(feeInput.trim()) ? 0 : parseRupeesToPaise(feeInput);
+  const positionNumber = position === '' ? null : Number(position);
+  const valid = prizePaise !== null && feePaise !== null && Number.isSafeInteger(prizePaise) && Number.isSafeInteger(feePaise) && prizePaise >= 0 && feePaise >= 0 && (result === 'lost' || prizePaise > 0) && (positionNumber === null || (Number.isSafeInteger(positionNumber) && positionNumber > 0 && positionNumber <= 2147483647));
+  const teamNet = valid ? (prizePaise ?? 0) - (feePaise ?? 0) : 0;
+  const amountPaise = valid ? Math.max(0, teamNet) : null;
   const earnedAtISO = useMemo(() => fromISTDatetimeLocalValue(earnedAtLocal), [earnedAtLocal]);
 
   const startHour = settings?.window_start_hour ?? 12;
@@ -91,8 +99,8 @@ export function AddEarningsPage() {
 
   function handleValidateAndConfirm(e: React.FormEvent) {
     e.preventDefault();
-    if (!amountPaise || amountPaise <= 0) {
-      toast.error('Enter a valid positive earning amount in INR (up to 2 decimal places).');
+    if (!valid) {
+      toast.error('Enter valid prize money, entry fee and position.');
       return;
     }
     if (activePlayers.length === 0) {
@@ -109,11 +117,11 @@ export function AddEarningsPage() {
   }
 
   async function handleSaveConfirmed() {
-    if (!amountPaise) return;
+    if (!valid || prizePaise === null || feePaise === null) return;
     setSubmitting(true);
     try {
-      await recordEarningRPC({
-        amountPaise,
+      await recordTournamentRPC({
+        prizeMoneyPaise: prizePaise, entryFeePaise: feePaise, result, position: positionNumber,
         tournamentName,
         tournamentType,
         description,
@@ -122,7 +130,7 @@ export function AddEarningsPage() {
         idempotencyKey,
       });
       toast.success(
-        `Recorded ${formatPaiseToINR(amountPaise)} and allocated equally across ${activePlayers.length} active players.`
+        `Tournament saved. Team net: ${formatPaiseToINR(teamNet)}.`
       );
       setConfirmOpen(false);
       setAmountInput('');
@@ -147,7 +155,7 @@ export function AddEarningsPage() {
       {/* Entry Form */}
       <Card className="lg:col-span-3">
         <CardHeader>
-          <CardTitle>Record Tournament Earning</CardTitle>
+          <CardTitle>Tournament Management</CardTitle>
           <CardDescription>
             Amounts are stored in exact integer paise and split equally among all currently active
             squad players.
@@ -157,7 +165,7 @@ export function AddEarningsPage() {
           <form onSubmit={handleValidateAndConfirm} className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <Label htmlFor="amount">Earning Amount (INR ₹) *</Label>
+                <Label htmlFor="amount">Prize Money (INR ₹) *</Label>
                 <div className="relative">
                   <IndianRupee className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-orange-400" />
                   <Input
@@ -165,13 +173,14 @@ export function AddEarningsPage() {
                     type="text"
                     inputMode="decimal"
                     placeholder="e.g. 1000 or 1250.50"
-                    value={amountInput}
+                    value={result === 'lost' ? '0' : amountInput}
+                    disabled={result === 'lost'}
                     onChange={(e) => setAmountInput(e.target.value)}
                     className="pl-9 font-mono text-base font-semibold"
                     required
                   />
                 </div>
-                {amountInput && amountPaise === null && (
+                {result === 'won' && amountInput && prizePaise === null && (
                   <p className="mt-1 text-[11px] text-red-400">
                     Enter a valid positive number with up to 2 decimal places.
                   </p>
@@ -193,6 +202,12 @@ export function AddEarningsPage() {
               </div>
             </div>
 
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div><Label htmlFor="result">Result</Label><Select id="result" value={result} onChange={e => setResult(e.target.value === 'lost' ? 'lost' : 'won')}><option value="won">Won / Prize received</option><option value="lost">Lost</option></Select></div>
+              <div><Label htmlFor="fee">Entry Fee (INR)</Label><Input id="fee" inputMode="decimal" value={feeInput} onChange={e => setFeeInput(e.target.value)} required /></div>
+              <div><Label htmlFor="position">Overall Position</Label><Input id="position" type="number" min="1" step="1" value={position} onChange={e => setPosition(e.target.value)} /></div>
+            </div>
+            <p className={teamNet < 0 ? 'text-red-400' : 'text-emerald-400'}>Team net: {formatPaiseToINR(teamNet)} · Player pool: {formatPaiseToINR(amountPaise ?? 0)}</p>
             {/* Operating Window Validation Banner */}
             {isInWindow ? (
               <div className="flex items-center gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-300">
@@ -269,10 +284,10 @@ export function AddEarningsPage() {
               </Button>
               <Button
                 type="submit"
-                disabled={!amountPaise || amountPaise <= 0 || activePlayers.length === 0}
+                disabled={!valid || activePlayers.length === 0}
               >
                 <CheckCircle2 className="h-4 w-4" />
-                Review & Save Earning
+                Review & Save Tournament
               </Button>
             </div>
           </form>
@@ -304,7 +319,7 @@ export function AddEarningsPage() {
             <>
               <div className="rounded-xl border border-zinc-800 bg-[#0d0d11] p-4">
                 <div className="flex items-center justify-between text-xs text-zinc-400">
-                  <span>Total Earning</span>
+                  <span>Player distribution pool</span>
                   <span className="font-mono text-sm font-bold text-orange-400">
                     {amountPaise ? formatPaiseToINR(amountPaise) : '₹0.00'}
                   </span>
@@ -367,8 +382,8 @@ export function AddEarningsPage() {
         onClose={() => setConfirmOpen(false)}
         onConfirm={handleSaveConfirmed}
         loading={submitting}
-        title="Confirm Earning & Dividend Allocation"
-        description={`Save ${amountPaise ? formatPaiseToINR(amountPaise) : ''} and lock equal dividend allocations for ${activePlayers.length} active player(s)? This snapshot will remain preserved even if the roster changes later.`}
+        title="Confirm Tournament & Dividend Allocation"
+        description={`Save team net ${formatPaiseToINR(teamNet)} and player distribution ${formatPaiseToINR(amountPaise ?? 0)}? Losses affect team earnings only.`}
         confirmLabel="Confirm & Save"
       >
         <div className="rounded-xl border border-zinc-800 bg-[#0d0d11] p-3 text-xs space-y-1.5">
