@@ -15,8 +15,9 @@ import {
   fetchAppSettings,
   fetchEarnings,
   updateEarningRPC,
+  updateTournamentRPC,
 } from '@/services/api';
-import { formatPaiseToINR, paiseToPlainDecimal, parseRupeesToPaise } from '@/lib/money';
+import { formatPaiseToINR, paiseToPlainDecimal, parseRupeesToPaise, parseSignedRupeesToPaise } from '@/lib/money';
 import {
   formatISTDateTime,
   fromISTDatetimeLocalValue,
@@ -35,6 +36,7 @@ import {
   Modal,
   Skeleton,
   Textarea,
+  Select,
 } from '@/components/ui/primitives';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { PaymentStatusBadge } from '@/components/shared/StatusBadge';
@@ -61,6 +63,10 @@ export function EarningsHistoryPage() {
 
   const [editOpen, setEditOpen] = useState(false);
   const [editAmount, setEditAmount] = useState('');
+  const [editFee, setEditFee] = useState('');
+  const [editResult, setEditResult] = useState<'unknown' | 'won' | 'lost'>('unknown');
+  const [editPosition, setEditPosition] = useState('');
+  const [resultFilter, setResultFilter] = useState('');
   const [editTournamentName, setEditTournamentName] = useState('');
   const [editTournamentType, setEditTournamentType] = useState('');
   const [editEarnedAtLocal, setEditEarnedAtLocal] = useState('');
@@ -96,8 +102,8 @@ export function EarningsHistoryPage() {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const minP = minAmount ? parseRupeesToPaise(minAmount) : null;
-    const maxP = maxAmount ? parseRupeesToPaise(maxAmount) : null;
+    const minP = minAmount ? parseSignedRupeesToPaise(minAmount) : null;
+    const maxP = maxAmount ? parseSignedRupeesToPaise(maxAmount) : null;
 
     return earnings.filter((e) => {
       if (q) {
@@ -105,11 +111,12 @@ export function EarningsHistoryPage() {
         if (!hay.includes(q)) return false;
       }
       if (dateFilter && getISTDayKey(e.earned_at) !== dateFilter) return false;
-      if (minP !== null && e.amount_paise < minP) return false;
-      if (maxP !== null && e.amount_paise > maxP) return false;
+      if (resultFilter && (e.tournament_result ?? 'unknown') !== resultFilter) return false;
+      if (minP !== null && (e.team_net_paise ?? e.amount_paise) < minP) return false;
+      if (maxP !== null && (e.team_net_paise ?? e.amount_paise) > maxP) return false;
       return true;
     });
-  }, [earnings, search, dateFilter, minAmount, maxAmount]);
+  }, [earnings, search, dateFilter, minAmount, maxAmount, resultFilter]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const paginated = useMemo(
@@ -119,7 +126,7 @@ export function EarningsHistoryPage() {
 
   useEffect(() => {
     setPage(1);
-  }, [search, dateFilter, minAmount, maxAmount, showInactive]);
+  }, [search, dateFilter, minAmount, maxAmount, showInactive, resultFilter]);
 
   async function openDetail(earning: Earning) {
     setSelectedEarning(earning);
@@ -134,7 +141,10 @@ export function EarningsHistoryPage() {
 
   async function openEdit(earning: Earning) {
     setSelectedEarning(earning);
-    setEditAmount(paiseToPlainDecimal(earning.amount_paise));
+    setEditAmount(paiseToPlainDecimal(earning.prize_money_paise ?? earning.amount_paise));
+    setEditFee(earning.entry_fee_paise == null ? '' : paiseToPlainDecimal(earning.entry_fee_paise));
+    setEditResult(earning.tournament_result ?? 'unknown');
+    setEditPosition(earning.position == null ? '' : String(earning.position));
     setEditTournamentName(earning.tournament_name ?? '');
     setEditTournamentType(earning.tournament_type ?? '');
     setEditEarnedAtLocal(toISTDatetimeLocalValue(earning.earned_at));
@@ -170,9 +180,11 @@ export function EarningsHistoryPage() {
 
   async function handleSaveEdit() {
     if (!selectedEarning) return;
-    const paise = parseRupeesToPaise(editAmount);
-    if (!paise || paise <= 0) {
-      toast.error('Enter a valid positive amount.');
+    const paise = editResult === 'lost' ? 0 : parseRupeesToPaise(editAmount);
+    const fee = editResult === 'unknown' ? 0 : parseRupeesToPaise(editFee);
+    const pos = editPosition === '' ? null : Number(editPosition);
+    if (paise === null || fee === null || (editResult !== 'lost' && paise <= 0) || (pos !== null && (!Number.isInteger(pos) || pos < 1 || pos > 2147483647))) {
+      toast.error('Enter valid prize money, fee and position.');
       return;
     }
     if (selectedTotalPaid > 0 && (!editPaidConfirmed || editReason.trim().length < 3)) {
@@ -189,9 +201,8 @@ export function EarningsHistoryPage() {
 
     setSavingEdit(true);
     try {
-      await updateEarningRPC({
+      const common = {
         earningId: selectedEarning.id,
-        amountPaise: paise,
         tournamentName: editTournamentName,
         tournamentType: editTournamentType,
         description: editDescription,
@@ -199,7 +210,9 @@ export function EarningsHistoryPage() {
         isOutsideSession: !inWin,
         forcePaidAdjustment: editPaidConfirmed,
         adjustmentReason: editReason,
-      });
+      };
+      if (editResult === 'unknown') await updateEarningRPC({...common, amountPaise: paise});
+      else await updateTournamentRPC({...common, prizeMoneyPaise: paise, entryFeePaise: fee, result: editResult, position: pos, standingsPath: selectedEarning.standings_path, certificatePath: selectedEarning.certificate_path});
       toast.success('Earning updated and original snapshot allocations recalculated.');
       setEditOpen(false);
       await loadData();
@@ -271,6 +284,7 @@ export function EarningsHistoryPage() {
             value={maxAmount}
             onChange={(e) => setMaxAmount(e.target.value)}
           />
+          <Select aria-label="Tournament result" value={resultFilter} onChange={e => setResultFilter(e.target.value)}><option value="">All results</option><option value="won">Won</option><option value="lost">Lost</option><option value="unknown">Historical / unknown</option></Select>
           <div className="sm:col-span-2 lg:col-span-5 flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-zinc-400">
             <label className="flex cursor-pointer items-center gap-2">
               <input
@@ -283,7 +297,7 @@ export function EarningsHistoryPage() {
             </label>
             <div className="flex items-center gap-3">
               <span>{filtered.length} record(s) found</span>
-              {(search || dateFilter || minAmount || maxAmount) && (
+              {(search || dateFilter || minAmount || maxAmount || resultFilter) && (
                 <button
                   type="button"
                   onClick={() => {
@@ -291,6 +305,7 @@ export function EarningsHistoryPage() {
                     setDateFilter('');
                     setMinAmount('');
                     setMaxAmount('');
+                    setResultFilter('');
                   }}
                   className="text-orange-400 hover:underline"
                 >
@@ -327,7 +342,7 @@ export function EarningsHistoryPage() {
                     <th className="px-4 py-3 font-medium">Tournament</th>
                     <th className="px-4 py-3 font-medium">Session</th>
                     <th className="px-4 py-3 font-medium">Status</th>
-                    <th className="px-4 py-3 text-right font-medium">Amount</th>
+                    <th className="px-4 py-3 text-right font-medium">Team net</th>
                     <th className="px-4 py-3 text-right font-medium">Actions</th>
                   </tr>
                 </thead>
@@ -341,6 +356,7 @@ export function EarningsHistoryPage() {
                         <p className="font-medium text-zinc-100">
                           {entry.tournament_name || 'Tournament Earning'}
                         </p>
+                        <p className="text-[11px] text-zinc-400">{entry.tournament_result ?? 'unknown'}{entry.position ? ` · #${entry.position}` : ''}</p>
                         {entry.tournament_type && (
                           <p className="text-[11px] text-zinc-500">{entry.tournament_type}</p>
                         )}
@@ -361,7 +377,7 @@ export function EarningsHistoryPage() {
                         </Badge>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-right font-mono font-bold text-orange-400">
-                        {formatPaiseToINR(entry.amount_paise)}
+                        {formatPaiseToINR(entry.team_net_paise ?? entry.amount_paise)}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">
                         <div className="inline-flex items-center gap-1">
@@ -448,9 +464,9 @@ export function EarningsHistoryPage() {
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3 rounded-xl border border-zinc-800 bg-[#0d0d11] p-4 text-xs sm:grid-cols-3">
               <div>
-                <p className="text-zinc-400">Total Amount</p>
+                <p className="text-zinc-400">Team net</p>
                 <p className="mt-1 font-mono text-base font-bold text-orange-400">
-                  {formatPaiseToINR(selectedEarning.amount_paise)}
+                  {formatPaiseToINR(selectedEarning.team_net_paise ?? selectedEarning.amount_paise)}
                 </p>
               </div>
               <div>
@@ -467,6 +483,13 @@ export function EarningsHistoryPage() {
               </div>
             </div>
 
+            <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
+              <div>Result: {selectedEarning.tournament_result ?? 'unknown'}</div>
+              <div>Position: {selectedEarning.position ?? 'Unknown'}</div>
+              <div>Prize: {selectedEarning.prize_money_paise == null ? 'Unknown' : formatPaiseToINR(selectedEarning.prize_money_paise)}</div>
+              <div>Entry fee: {selectedEarning.entry_fee_paise == null ? 'Unknown' : formatPaiseToINR(selectedEarning.entry_fee_paise)}</div>
+              <div>Player pool: {formatPaiseToINR(selectedEarning.amount_paise)}</div>
+            </div>
             {selectedEarning.description && (
               <p className="rounded-xl border border-zinc-800 bg-[#0d0d11] p-3 text-xs text-zinc-300">
                 {selectedEarning.description}
@@ -520,15 +543,16 @@ export function EarningsHistoryPage() {
       <Modal
         open={editOpen}
         onClose={() => setEditOpen(false)}
-        title="Edit Earning Entry"
+        title="Edit Tournament"
         description="Recalculates equal dividends across the original eligible players snapshot."
       >
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <Label>Amount (INR ₹)</Label>
+              <Label>{editResult === 'unknown' ? 'Historical amount (INR)' : 'Prize money (INR)'}</Label>
               <Input
-                value={editAmount}
+                value={editResult === 'lost' ? '0' : editAmount}
+                disabled={editResult === 'lost'}
                 onChange={(e) => setEditAmount(e.target.value)}
                 className="font-mono"
               />
@@ -541,6 +565,10 @@ export function EarningsHistoryPage() {
                 onChange={(e) => setEditEarnedAtLocal(e.target.value)}
               />
             </div>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div><Label>Result</Label><Select value={editResult} onChange={e => setEditResult(e.target.value as 'unknown' | 'won' | 'lost')}>{(selectedEarning?.tournament_result ?? 'unknown') === 'unknown' && <option value="unknown">Historical / unknown</option>}<option value="won">Won</option><option value="lost">Lost</option></Select></div>
+            {editResult !== 'unknown' && <><div><Label>Entry fee (INR)</Label><Input value={editFee} onChange={e => setEditFee(e.target.value)} inputMode="decimal" /></div><div><Label>Position</Label><Input type="number" min="1" value={editPosition} onChange={e => setEditPosition(e.target.value)} /></div></>}
           </div>
           <div>
             <Label>Tournament Name</Label>
