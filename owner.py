@@ -5,8 +5,29 @@ from uuid import UUID
 from pyrogram import filters
 from pyrogram.enums import ChatType, ParseMode
 from pyrogram.handlers import MessageHandler, CallbackQueryHandler
-from pyrogram.types import InlineKeyboardMarkup, InlineKeyboardButton
+from pyrogram.types import InlineKeyboardMarkup, InlineKeyboardButton, BotCommand, BotCommandScopeChat
 from config import OWNER_ID, CHANNEL_ID
+
+COMMANDS = [
+    ("start", "Open owner control panel"),
+    ("status", "Check worker health"),
+    ("stats", "View publishing statistics"),
+    ("queue", "View pending jobs"),
+    ("failed", "View failed or uncertain jobs"),
+    ("retry", "Retry a pending tournament"),
+    ("sync", "Resynchronize a tournament"),
+    ("reconcile", "Recover a Telegram message association"),
+    ("pause", "Pause automatic publishing"),
+    ("resume", "Resume automatic publishing"),
+    ("setcommands", "Refresh the command menu"),
+    ("help", "Show command usage"),
+]
+
+async def set_owner_commands(client):
+    return await client.set_bot_commands(
+        [BotCommand(command, description) for command, description in COMMANDS],
+        scope=BotCommandScopeChat(chat_id=OWNER_ID),
+    )
 
 HELP = """Owner commands
 /start — control panel
@@ -19,6 +40,7 @@ HELP = """Owner commands
 /reconcile <UUID> <message ID|none> — recover an uncertain send
 /pause — pause publishing
 /resume — resume publishing
+/setcommands — refresh Telegram command menu
 /help — commands
 
 Use reconcile ... none ONLY after checking the channel and confirming no new post exists.
@@ -52,6 +74,8 @@ def job_summary(rows, failed_only=False):
 
 def register_owner(client, db, state, lock):
     async def action(name, args):
+        if name == "setcommands":
+            return "Command menu updated." if await set_owner_commands(client) else "Command menu update failed."
         if name in ("start", "help"):
             return HELP
         if name == "status":
@@ -128,6 +152,6 @@ def register_owner(client, db, state, lock):
             answer = "Operation failed. Check the worker logs and try again."
         await query.message.reply_text(answer, parse_mode=ParseMode.DISABLED, reply_markup=menu())
 
-    commands = ["start","help","status","stats","queue","failed","retry","sync","reconcile","pause","resume"]
+    commands = [command for command, _ in COMMANDS]
     client.add_handler(MessageHandler(message_handler, filters.private & filters.user(OWNER_ID) & filters.command(commands)))
     client.add_handler(CallbackQueryHandler(callback_handler, filters.regex(r"^owner:(status|stats|queue|failed|pause|resume|help)$")))
