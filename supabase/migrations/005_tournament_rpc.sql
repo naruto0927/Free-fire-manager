@@ -24,6 +24,7 @@ DECLARE
   v_existing_id UUID;
   v_earning_id UUID;
   v_player_count INTEGER;
+  v_roster UUID[];
   v_base_share BIGINT;
   v_remainder BIGINT;
   v_idx INTEGER := 0;
@@ -40,6 +41,7 @@ BEGIN
   END IF;
   p_amount_paise := greatest(p_prize_money_paise - p_entry_fee_paise, 0);
 
+  p_idempotency_key := nullif(trim(p_idempotency_key),'');
   -- Idempotency protection against double clicks / retries
   IF p_idempotency_key IS NOT NULL AND length(trim(p_idempotency_key)) > 0 THEN
     PERFORM pg_advisory_xact_lock(hashtextextended(p_idempotency_key, 0));
@@ -56,14 +58,9 @@ BEGIN
   END IF;
 
   -- Count eligible active players with row share lock for atomic snapshot
-  SELECT COUNT(*) INTO v_player_count
-  FROM (
-    SELECT id
-    FROM public.players
-    WHERE is_active = true
-    ORDER BY created_at ASC, id ASC
-    FOR SHARE
-  ) active_roster;
+  SELECT array_agg(id ORDER BY created_at,id) INTO v_roster
+  FROM (SELECT id,created_at FROM public.players WHERE is_active=true ORDER BY created_at,id FOR SHARE) active_roster;
+  v_player_count := coalesce(cardinality(v_roster),0);
 
   IF v_player_count <= 0 THEN
     RAISE EXCEPTION 'Cannot record earning: at least one active player is required';
@@ -102,7 +99,7 @@ BEGIN
   FOR v_player IN
     SELECT id, name
     FROM public.players
-    WHERE is_active = true
+    WHERE id = ANY(v_roster)
     ORDER BY created_at ASC, id ASC
   LOOP
     IF v_idx < v_remainder THEN
