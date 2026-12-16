@@ -151,9 +151,12 @@ export function DashboardPage() {
     const weekPaise = allEarnings
       .filter((e) => new Date(e.earned_at).getTime() >= weekStartMs)
       .reduce((s, e) => s + (e.team_net_paise ?? e.amount_paise), 0);
-    const monthPaise = allEarnings
-      .filter((e) => getISTDayKey(e.earned_at).startsWith(monthKey))
-      .reduce((s, e) => s + (e.team_net_paise ?? e.amount_paise), 0);
+    const monthlyRecords = allEarnings.filter((e) => getISTDayKey(e.earned_at).startsWith(monthKey));
+    const monthPaise = monthlyRecords.reduce((s, e) => s + (e.team_net_paise ?? e.amount_paise), 0);
+    const monthlyPositiveNet = monthlyRecords.reduce((s, e) => s + Math.max(0, e.team_net_paise ?? e.amount_paise), 0);
+    const monthlyDefeatFees = monthlyRecords.filter(e => e.tournament_result === 'lost')
+      .reduce((s, e) => s + Math.max(0, -(e.team_net_paise ?? e.amount_paise)), 0);
+    const monthlyOtherLosses = monthlyPositiveNet - monthPaise - monthlyDefeatFees;
 
     // Filtered dividend totals (respond to selected range)
     const dividendsGenerated = filteredAllocations.reduce((s, a) => s + a.share_paise, 0);
@@ -166,6 +169,9 @@ export function DashboardPage() {
       todayPaise,
       weekPaise,
       monthPaise,
+      monthlyPositiveNet,
+      monthlyDefeatFees,
+      monthlyOtherLosses,
       dividendsGenerated,
       dividendsPaid,
       dividendsPending,
@@ -317,14 +323,14 @@ export function DashboardPage() {
       accent: 'text-orange-400 bg-orange-500/10',
     },
     {
-      title: "This Month's Earnings",
+      title: "Monthly team net",
       value: formatPaiseToINR(metrics.monthPaise),
       sub: nowIST().format('MMMM YYYY'),
       icon: Calendar,
       accent: 'text-amber-400 bg-amber-500/10',
     },
     {
-      title: 'Dividends Generated',
+      title: 'Player dividends generated',
       value: formatPaiseToINR(metrics.dividendsGenerated),
       sub: `Filter: ${rangeBounds.label}`,
       icon: Wallet,
@@ -364,6 +370,14 @@ export function DashboardPage() {
           <div><p className="text-xs text-zinc-400">Monthly team net</p><p className="mt-1 break-words text-2xl font-bold tabular-nums text-amber-300">{formatPaiseToINR(metrics.monthPaise)}</p></div>
           <div><p className="text-xs text-zinc-400">Active players</p><p className="mt-1 text-2xl font-bold">{metrics.activePlayersCount}</p></div>
           <div><p className="text-xs text-zinc-400">Lifetime net</p><p className="mt-1 break-words text-2xl font-bold tabular-nums">{formatPaiseToINR(metrics.lifetimePaise)}</p></div>
+        </div>
+        <div className="mt-5 space-y-2 rounded-lg border border-slate-600/60 bg-slate-950/40 p-4 text-sm" aria-label="Monthly team earnings breakdown">
+          <p className="mb-3 text-xs font-bold uppercase tracking-wider text-zinc-400">{nowIST().format('MMMM YYYY')} · Team earnings breakdown (IST)</p>
+          <div className="flex items-center justify-between gap-3"><span className="text-zinc-300">Positive tournament net</span><span className="font-semibold tabular-nums">{formatPaiseToINR(metrics.monthlyPositiveNet)}</span></div>
+          <div className="flex items-center justify-between gap-3"><span className="text-zinc-300">Defeat entry fees</span><span className="font-semibold tabular-nums text-red-400">{formatPaiseToINR(-metrics.monthlyDefeatFees)}</span></div>
+          {metrics.monthlyOtherLosses > 0 && <div className="flex items-center justify-between gap-3"><span className="text-zinc-300">Other tournament losses</span><span className="font-semibold tabular-nums text-red-400">{formatPaiseToINR(-metrics.monthlyOtherLosses)}</span></div>}
+          <div className="flex items-center justify-between gap-3 border-t border-slate-600/60 pt-2"><span className="font-bold">Team net after losses</span><span className={`font-bold tabular-nums ${metrics.monthPaise < 0 ? 'text-red-400' : 'text-emerald-400'}`}>{formatPaiseToINR(metrics.monthPaise)}</span></div>
+          <p className="text-xs text-zinc-400">Team losses do not reduce player dividends or previously recorded payments.</p>
         </div>
       </section>
       {/* Global Date Filter Bar */}
