@@ -33,7 +33,7 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#09090b] px-4 py-12">
+    <div className="flex min-h-screen flex-col items-center justify-center arena-shell px-4 py-12">
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center text-center">
           <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-red-600 to-orange-500 shadow-xl shadow-orange-950/50">
@@ -43,7 +43,7 @@ export function LoginPage() {
             Free Fire MAX
           </h1>
           <p className="mt-1 text-sm font-medium text-orange-400">
-            Squad Earnings & Dividend Manager
+            Squad headquarters · Tournament management
           </p>
           <p className="mt-2 text-xs text-zinc-400">
             Authorized administrators and viewers only. Public registration is disabled.
@@ -64,7 +64,7 @@ export function LoginPage() {
           </div>
         )}
 
-        <Card className="border-zinc-800 bg-[#121217]">
+        <Card className="border-zinc-700">
           <CardContent className="p-6">
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
@@ -102,7 +102,7 @@ export function LoginPage() {
               </div>
 
               <Button type="submit" className="w-full" size="lg" disabled={submitting}>
-                {submitting ? 'Authenticating...' : 'Sign In to Dashboard'}
+                {submitting ? 'Authenticating...' : 'Sign in'}
               </Button>
             </form>
           </CardContent>
