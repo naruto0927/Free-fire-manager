@@ -1,0 +1,26 @@
+name: Tournament validation
+on:
+  push:
+    branches: ['feature/tournament-management-viewer']
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run build
+  bot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f telegram_bot/Dockerfile -t ff-worker:test .
+      - run: docker run --rm --entrypoint python ff-worker:test -m compileall -q /app
+      - run: docker run --rm --entrypoint python ff-worker:test -c "from image_processor import compose; from PIL import Image; from io import BytesIO; b=BytesIO(); Image.new('RGB',(100,200)).save(b,'PNG'); assert Image.open(compose([b.getvalue(),b.getvalue()])).size == (100,416); assert Image.open(compose([])).size == (800,450)"
