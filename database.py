@@ -37,7 +37,7 @@ class Database:
         if len(rows) != 1:
             raise RuntimeError("Tournament record unavailable")
         allocations = await self.request("GET", "/rest/v1/earning_allocations", params={
-            "earning_id": f"eq.{earning_id}", "select": "player_name_snapshot,share_paise", "order": "created_at,id",
+            "earning_id": f"eq.{earning_id}", "select": "player_name_snapshot,share_paise", "order": "player_id,id",
         })
         return rows[0], allocations
 
