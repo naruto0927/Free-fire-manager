@@ -33,6 +33,25 @@ export async function fetchActivePlayers(): Promise<Player[]> {
   return (data ?? []) as Player[];
 }
 
+
+// Losses use the immutable allocation roster, not today's active squad.
+// Raw shares/payment RPCs remain unchanged; signed balances are derived.
+async function fetchLossShares(): Promise<Map<string, number>> {
+  const earnings = await fetchEarnings();
+  const losses = earnings.filter(e => e.tournament_result === 'lost' && (e.entry_fee_paise ?? 0) > 0);
+  const result = new Map<string, number>();
+  if (!losses.length) return result;
+  const { data, error } = await supabase.from('v_allocation_summary').select('allocation_id,earning_id,player_id').in('earning_id', losses.map(e => e.id)).order('player_id').order('allocation_id');
+  if (error) throw new Error(error.message);
+  for (const e of losses) {
+    const roster = (data ?? []).filter(a => a.earning_id === e.id);
+    const fee = e.entry_fee_paise ?? 0;
+    if (!roster.length) continue;
+    roster.forEach((a, i) => result.set(a.allocation_id, Math.floor(fee / roster.length) + (i < fee % roster.length ? 1 : 0)));
+  }
+  return result;
+}
+
 export async function fetchPlayerFinancialSummaries(): Promise<PlayerFinancialSummary[]> {
   const { data, error } = await supabase
     .from('v_player_financial_summary')
@@ -40,7 +59,11 @@ export async function fetchPlayerFinancialSummaries(): Promise<PlayerFinancialSu
     .order('is_active', { ascending: false })
     .order('total_earned_paise', { ascending: false });
   if (error) throw new Error(error.message);
-  return (data ?? []) as PlayerFinancialSummary[];
+  const rows = (data ?? []) as PlayerFinancialSummary[];
+  const allocations = await fetchAllocations();
+  const losses = new Map<string, number>();
+  for (const a of allocations) if (a.loss_paise) losses.set(a.player_id, (losses.get(a.player_id) ?? 0) + a.loss_paise);
+  return rows.map(p => ({...p, pending_paise: p.total_earned_paise - p.total_paid_paise - (losses.get(p.player_id) ?? 0)}));
 }
 
 export async function createPlayer(payload: {
@@ -204,7 +227,11 @@ export async function fetchAllocations(options?: {
 
   const { data, error } = await query;
   if (error) throw new Error(error.message);
-  return (data ?? []) as AllocationSummary[];
+  const losses = await fetchLossShares();
+  return ((data ?? []) as AllocationSummary[]).map(a => {
+    const loss = losses.get(a.allocation_id) ?? 0;
+    return {...a, loss_paise: loss, pending_paise: a.pending_paise - loss};
+  });
 }
 
 // ============================================================================
