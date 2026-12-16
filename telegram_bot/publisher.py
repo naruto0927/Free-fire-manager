@@ -40,7 +40,9 @@ def caption(record, allocations):
         lines.append("Notes: "+notes[:120])
     return "\n".join(lines)[:970] + "\nID: " + str(record["id"])
 
-async def publish(client, db, record, allocations):
+async def publish(client, db, record, allocations, job):
+    if job.get('send_uncertain'):
+        raise RuntimeError('Telegram send requires manual reconciliation')
     channel = int(record.get("telegram_channel_id") or CHANNEL_ID)
     message = record.get("telegram_message_id")
     if record["status"] != "active":
@@ -63,6 +65,8 @@ async def publish(client, db, record, allocations):
             except MessageIdInvalid:
                 photo.seek(0)
         # Telegram send and database acknowledgement are not one atomic transaction.
+        if not await db.begin_send(job):
+            raise RuntimeError('Telegram send intent rejected')
         sent = await client.send_photo(CHANNEL_ID, photo, caption=body, parse_mode=ParseMode.DISABLED)
         return CHANNEL_ID, sent.id
     finally:
