@@ -7,6 +7,7 @@ import type {
   Payment,
   Player,
   PlayerFinancialSummary,
+  PlayerDeduction,
 } from '@/types/database';
 
 // ============================================================================
@@ -52,6 +53,20 @@ async function fetchLossShares(): Promise<Map<string, number>> {
   return result;
 }
 
+export async function fetchPlayerDeductions(): Promise<PlayerDeduction[]> {
+  const rows: PlayerDeduction[] = [];
+  for (let offset=0; ; offset+=500) {
+    const {data,error}=await supabase.from('player_deductions').select('*').order('id').range(offset,offset+499);
+    if(error) throw new Error(error.message);
+    rows.push(...((data ?? []) as PlayerDeduction[]));
+    if((data ?? []).length<500) return rows;
+  }
+}
+export async function deductPlayerPending(playerId:string, amountPaise:number, reason:string, requestId:string) {
+  const {error}=await supabase.rpc('deduct_player_pending',{p_player_id:playerId,p_amount_paise:amountPaise,p_reason:reason,p_request_id:requestId});
+  if(error) throw new Error(error.message);
+}
+
 export async function fetchPlayerFinancialSummaries(): Promise<PlayerFinancialSummary[]> {
   const { data, error } = await supabase
     .from('v_player_financial_summary')
@@ -62,7 +77,7 @@ export async function fetchPlayerFinancialSummaries(): Promise<PlayerFinancialSu
   const rows = (data ?? []) as PlayerFinancialSummary[];
   const allocations = await fetchAllocations();
   const losses = new Map<string, number>();
-  for (const a of allocations) if (a.loss_paise) losses.set(a.player_id, (losses.get(a.player_id) ?? 0) + a.loss_paise);
+  for (const a of allocations) losses.set(a.player_id, (losses.get(a.player_id) ?? 0) + (a.loss_paise ?? 0) + (a.deduction_paise ?? 0));
   return rows.map(p => ({...p, pending_paise: p.total_earned_paise - p.total_paid_paise - (losses.get(p.player_id) ?? 0)}));
 }
 
@@ -227,10 +242,13 @@ export async function fetchAllocations(options?: {
 
   const { data, error } = await query;
   if (error) throw new Error(error.message);
-  const losses = await fetchLossShares();
+  const [losses, deductions] = await Promise.all([fetchLossShares(),fetchPlayerDeductions()]);
+  const byAllocation = new Map<string,number>();
+  for(const d of deductions) byAllocation.set(d.allocation_id,(byAllocation.get(d.allocation_id) ?? 0)+d.amount_paise);
   return ((data ?? []) as AllocationSummary[]).map(a => {
     const loss = losses.get(a.allocation_id) ?? 0;
-    return {...a, loss_paise: loss, pending_paise: a.pending_paise - loss};
+    const deduction=byAllocation.get(a.allocation_id) ?? 0;
+    return {...a, loss_paise: loss, deduction_paise: deduction, pending_paise: a.pending_paise - loss - deduction};
   });
 }
 
