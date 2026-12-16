@@ -1,3 +1,4 @@
+import { useAuth } from '@/contexts/AuthContext';
 import { useEffect, useMemo, useState } from 'react';
 import {
   Search,
@@ -44,6 +45,7 @@ import { PaymentStatusBadge } from '@/components/shared/StatusBadge';
 const PAGE_SIZE = 12;
 
 export function EarningsHistoryPage() {
+  const { isAuthorizedAdmin } = useAuth();
   const [earnings, setEarnings] = useState<Earning[]>([]);
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [loading, setLoading] = useState(true);
@@ -389,7 +391,7 @@ export function EarningsHistoryPage() {
                           >
                             <Eye className="h-4 w-4" />
                           </Button>
-                          {entry.status === 'active' && (
+                          {isAuthorizedAdmin && entry.status === 'active' && (
                             <>
                               <Button
                                 variant="ghost"
