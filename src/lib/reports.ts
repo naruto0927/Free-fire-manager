@@ -41,12 +41,12 @@ function buildTabularReport(type: ReportType, data: ReportDataset): TabularRepor
         const day = getISTDayKey(e.earned_at);
         const cur = grouped.get(day) ?? { count: 0, totalPaise: 0, outsideCount: 0 };
         cur.count += 1;
-        cur.totalPaise += e.amount_paise;
+        cur.totalPaise += (e.team_net_paise ?? e.amount_paise);
         if (e.is_outside_session) cur.outsideCount += 1;
         grouped.set(day, cur);
       }
       const sortedDays = Array.from(grouped.entries()).sort((a, b) => b[0].localeCompare(a[0]));
-      const total = activeEarnings.reduce((acc, e) => acc + e.amount_paise, 0);
+      const total = activeEarnings.reduce((acc, e) => acc + (e.team_net_paise ?? e.amount_paise), 0);
 
       return {
         title: `Daily Earnings Report (${data.rangeLabel})`,
@@ -73,11 +73,11 @@ function buildTabularReport(type: ReportType, data: ReportDataset): TabularRepor
         const month = getISTDayKey(e.earned_at).slice(0, 7);
         const cur = grouped.get(month) ?? { count: 0, totalPaise: 0 };
         cur.count += 1;
-        cur.totalPaise += e.amount_paise;
+        cur.totalPaise += (e.team_net_paise ?? e.amount_paise);
         grouped.set(month, cur);
       }
       const sortedMonths = Array.from(grouped.entries()).sort((a, b) => b[0].localeCompare(a[0]));
-      const total = activeEarnings.reduce((acc, e) => acc + e.amount_paise, 0);
+      const total = activeEarnings.reduce((acc, e) => acc + (e.team_net_paise ?? e.amount_paise), 0);
 
       return {
         title: `Monthly Earnings Report (${data.rangeLabel})`,
