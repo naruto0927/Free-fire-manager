@@ -11,6 +11,14 @@ def money(value):
     n = int(value or 0)
     return f"{'-' if n < 0 else ''}₹{abs(n)//100:,}.{abs(n)%100:02d}"
 
+def signed_shares(record, allocations):
+    """Match the website: divide defeat fees by the recorded roster in player_id order."""
+    if record.get("tournament_result") != "lost" or not allocations:
+        return [int(row["share_paise"]) for row in allocations]
+    fee = int(record.get("entry_fee_paise") or 0)
+    base, remainder = divmod(fee, len(allocations))
+    return [-(base + (i < remainder)) for i in range(len(allocations))]
+
 def caption(record, allocations):
     date = datetime.fromisoformat(record["earned_at"].replace("Z","+00:00")).astimezone(ZoneInfo("Asia/Kolkata"))
     result = record["tournament_result"]
@@ -22,13 +30,13 @@ def caption(record, allocations):
         f"Prize: {money(record.get('prize_money_paise'))}",
         f"Entry fee: {money(record.get('entry_fee_paise'))}",
         f"Team net: {money(record.get('team_net_paise'))}",
-        f"Player pool: {money(record.get('amount_paise'))}",
+        f"Player net: {money(sum(signed_shares(record, allocations)))}",
         "", "Player distributions:",
     ]
     if result == "lost":
-        lines.append("Team absorbs loss; no individual deductions.")
-    for row in allocations:
-        line = f"• {str(row['player_name_snapshot'])[:60]}: {money(row['share_paise'])}"
+        lines.append("Defeat fees deducted from player balances.")
+    for row, share in zip(allocations, signed_shares(record, allocations)):
+        line = f"• {str(row['player_name_snapshot'])[:60]}: {money(share)}"
         if len("\n".join(lines+[line])) > 780:
             lines.append("… remaining players: see website")
             break
