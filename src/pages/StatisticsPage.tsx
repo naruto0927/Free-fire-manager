@@ -40,7 +40,7 @@ export function StatisticsPage() {
   }, []);
 
   const stats = useMemo(() => {
-    const totalPaise = earnings.reduce((s, e) => s + e.amount_paise, 0);
+    const totalPaise = earnings.reduce((s, e) => s + (e.team_net_paise ?? e.amount_paise), 0);
 
     const byDay = new Map<string, number>();
     const byMonth = new Map<string, number>();
@@ -48,8 +48,8 @@ export function StatisticsPage() {
     for (const e of earnings) {
       const dayKey = getISTDayKey(e.earned_at);
       const monthKey = dayKey.slice(0, 7);
-      byDay.set(dayKey, (byDay.get(dayKey) ?? 0) + e.amount_paise);
-      byMonth.set(monthKey, (byMonth.get(monthKey) ?? 0) + e.amount_paise);
+      byDay.set(dayKey, (byDay.get(dayKey) ?? 0) + (e.team_net_paise ?? e.amount_paise));
+      byMonth.set(monthKey, (byMonth.get(monthKey) ?? 0) + (e.team_net_paise ?? e.amount_paise));
     }
 
     const avgDailyPaise = byDay.size > 0 ? Math.floor(totalPaise / byDay.size) : 0;

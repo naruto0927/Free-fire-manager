@@ -1,3 +1,4 @@
+import { useAuth } from '@/contexts/AuthContext';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -74,6 +75,7 @@ const PRESETS: { id: DateRangePreset; label: string }[] = [
 ];
 
 export function DashboardPage() {
+  const { isAuthorizedAdmin } = useAuth();
   const [preset, setPreset] = useState<DateRangePreset>('last_30_days');
   const [customStart, setCustomStart] = useState(() => nowIST().subtract(29, 'day').format('YYYY-MM-DD'));
   const [customEnd, setCustomEnd] = useState(() => nowIST().format('YYYY-MM-DD'));
@@ -142,16 +144,16 @@ export function DashboardPage() {
     const weekStartMs = now.startOf('week').valueOf();
     const monthKey = now.format('YYYY-MM');
 
-    const lifetimePaise = allEarnings.reduce((s, e) => s + e.amount_paise, 0);
+    const lifetimePaise = allEarnings.reduce((s, e) => s + (e.team_net_paise ?? e.amount_paise), 0);
     const todayPaise = allEarnings
       .filter((e) => getISTDayKey(e.earned_at) === todayKey)
-      .reduce((s, e) => s + e.amount_paise, 0);
+      .reduce((s, e) => s + (e.team_net_paise ?? e.amount_paise), 0);
     const weekPaise = allEarnings
       .filter((e) => new Date(e.earned_at).getTime() >= weekStartMs)
-      .reduce((s, e) => s + e.amount_paise, 0);
+      .reduce((s, e) => s + (e.team_net_paise ?? e.amount_paise), 0);
     const monthPaise = allEarnings
       .filter((e) => getISTDayKey(e.earned_at).startsWith(monthKey))
-      .reduce((s, e) => s + e.amount_paise, 0);
+      .reduce((s, e) => s + (e.team_net_paise ?? e.amount_paise), 0);
 
     // Filtered dividend totals (respond to selected range)
     const dividendsGenerated = filteredAllocations.reduce((s, a) => s + a.share_paise, 0);
@@ -178,11 +180,11 @@ export function DashboardPage() {
       (a) => getISTDayKey(a.earned_at) === selectedDayKey
     );
 
-    const totalPaise = dayEarnings.reduce((s, e) => s + e.amount_paise, 0);
+    const totalPaise = dayEarnings.reduce((s, e) => s + (e.team_net_paise ?? e.amount_paise), 0);
     const paidPaise = dayAllocations.reduce((s, a) => s + a.paid_paise, 0);
     const pendingPaise = dayAllocations.reduce((s, a) => s + a.pending_paise, 0);
     const highestEntry = dayEarnings.reduce(
-      (max, e) => (e.amount_paise > max ? e.amount_paise : max),
+      (max, e) => ((e.team_net_paise ?? e.amount_paise) > max ? (e.team_net_paise ?? e.amount_paise) : max),
       0
     );
 
@@ -222,7 +224,7 @@ export function DashboardPage() {
       } else {
         key = ist.format('MMM YYYY');
       }
-      bucket.set(key, (bucket.get(key) ?? 0) + e.amount_paise);
+      bucket.set(key, (bucket.get(key) ?? 0) + (e.team_net_paise ?? e.amount_paise));
     }
 
     return Array.from(bucket.entries())
@@ -492,11 +494,9 @@ export function DashboardPage() {
             <EmptyState
               title="No earnings recorded for this day"
               description="Record a tournament earning or navigate to another date."
-              action={
-                <Link to="/add-earnings">
+              action={isAuthorizedAdmin ? <Link to="/add-earnings">
                   <Button size="sm">Record Earning</Button>
-                </Link>
-              }
+                </Link> : undefined}
             />
           ) : (
             <div className="overflow-x-auto rounded-xl border border-zinc-800">
@@ -534,7 +534,7 @@ export function DashboardPage() {
                         )}
                       </td>
                       <td className="px-4 py-2.5 text-right font-semibold tabular-nums text-orange-400">
-                        {formatPaiseToINR(entry.amount_paise)}
+                        {formatPaiseToINR((entry.team_net_paise ?? entry.amount_paise))}
                       </td>
                     </tr>
                   ))}
@@ -712,11 +712,9 @@ export function DashboardPage() {
             <EmptyState
               title="No tournament earnings yet"
               description="Add your squad players and record your first tournament earning."
-              action={
-                <Link to="/add-earnings">
+              action={isAuthorizedAdmin ? <Link to="/add-earnings">
                   <Button size="sm">Add First Earning</Button>
-                </Link>
-              }
+                </Link> : undefined}
             />
           ) : (
             <div className="overflow-x-auto">
@@ -748,7 +746,7 @@ export function DashboardPage() {
                         )}
                       </td>
                       <td className="py-3 text-right font-semibold tabular-nums text-orange-400">
-                        {formatPaiseToINR(e.amount_paise)}
+                        {formatPaiseToINR((e.team_net_paise ?? e.amount_paise))}
                       </td>
                     </tr>
                   ))}

@@ -21,8 +21,8 @@ import { nowIST } from '@/lib/datetime';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
-  { to: '/add-earnings', label: 'Add Earnings', icon: PlusCircle },
-  { to: '/earnings', label: 'Earnings History', icon: History },
+  { to: '/add-earnings', label: 'Add Tournament', icon: PlusCircle },
+  { to: '/earnings', label: 'Tournament History', icon: History },
   { to: '/players', label: 'Players', icon: Users },
   { to: '/dividends', label: 'Dividends', icon: Wallet },
   { to: '/statistics', label: 'Statistics', icon: BarChart3 },
@@ -30,12 +30,14 @@ const NAV_ITEMS = [
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
 
-const MOBILE_BOTTOM_ITEMS = NAV_ITEMS.slice(0, 5);
+
 
 export function AppLayout() {
-  const { user, signOut } = useAuth();
+  const { user, signOut, isAuthorizedAdmin } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
+  const visibleNav = NAV_ITEMS.filter(i => isAuthorizedAdmin || !['/add-earnings','/settings'].includes(i.to));
+  const mobileItems = visibleNav.slice(0,5);
 
   const currentPage =
     NAV_ITEMS.find((item) =>
@@ -61,7 +63,7 @@ export function AppLayout() {
         </div>
 
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+          {visibleNav.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
@@ -83,7 +85,7 @@ export function AppLayout() {
 
         <div className="border-t border-zinc-800/80 p-4">
           <div className="mb-3 rounded-xl bg-zinc-900/80 px-3 py-2.5">
-            <p className="text-[11px] uppercase tracking-wider text-zinc-500">Administrator</p>
+            <p className="text-[11px] uppercase tracking-wider text-zinc-500">{isAuthorizedAdmin ? 'Administrator' : 'Viewer · Read only'}</p>
             <p className="truncate text-xs font-medium text-zinc-200">{user?.email}</p>
           </div>
           <button
@@ -121,7 +123,7 @@ export function AppLayout() {
               </button>
             </div>
             <nav className="flex-1 space-y-1 overflow-y-auto p-3">
-              {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+              {visibleNav.map(({ to, label, icon: Icon }) => (
                 <NavLink
                   key={to}
                   to={to}
@@ -180,14 +182,14 @@ export function AppLayout() {
               <Clock className="h-3.5 w-3.5 text-orange-400" />
               <span className="tabular-nums">{nowIST().format('DD MMM YYYY, hh:mm A')} IST</span>
             </div>
-            <NavLink
+            {isAuthorizedAdmin && <NavLink
               to="/add-earnings"
               className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-red-600 to-orange-500 px-3.5 py-2 text-xs font-semibold text-white shadow-md shadow-orange-950/30 transition hover:from-red-500 hover:to-orange-400"
             >
               <PlusCircle className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Add Earning</span>
+              <span className="hidden sm:inline">Add Tournament</span>
               <span className="sm:hidden">Add</span>
-            </NavLink>
+            </NavLink>}
           </div>
         </header>
 
@@ -199,7 +201,7 @@ export function AppLayout() {
 
         {/* Mobile Bottom Navigation */}
         <nav className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-zinc-800 bg-[#0d0d11]/95 px-2 py-2 backdrop-blur-md lg:hidden">
-          {MOBILE_BOTTOM_ITEMS.map(({ to, label, icon: Icon }) => (
+          {mobileItems.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}

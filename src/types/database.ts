@@ -38,6 +38,13 @@ export interface PlayerFinancialSummary {
 }
 
 export interface Earning {
+  prize_money_paise?: number | null;
+  entry_fee_paise?: number | null;
+  team_net_paise?: number;
+  tournament_result?: 'won' | 'lost' | 'unknown';
+  position?: number | null;
+  standings_path?: string | null;
+  certificate_path?: string | null;
   id: string;
   amount_paise: number;
   tournament_name: string | null;

@@ -322,3 +322,41 @@ export async function fetchAuditLogs(limit = 50): Promise<AuditLog[]> {
   if (error) throw new Error(error.message);
   return (data ?? []) as AuditLog[];
 }
+
+export async function recordTournamentRPC(params: {
+  prizeMoneyPaise: number; entryFeePaise: number; result: 'won' | 'lost';
+  position: number | null; tournamentName?: string; tournamentType?: string;
+  description?: string; earnedAtISO: string; isOutsideSession: boolean; idempotencyKey: string;
+  standingsPath?: string; certificatePath?: string;
+}) {
+  const {data,error} = await supabase.rpc('record_tournament', {
+    p_prize_money_paise: params.prizeMoneyPaise, p_entry_fee_paise: params.entryFeePaise,
+    p_tournament_result: params.result, p_position: params.position,
+    p_standings_path: params.standingsPath || null, p_certificate_path: params.certificatePath || null,
+    p_tournament_name: params.tournamentName || null, p_tournament_type: params.tournamentType || null,
+    p_description: params.description || null, p_earned_at: params.earnedAtISO,
+    p_is_outside_session: params.isOutsideSession, p_idempotency_key: params.idempotencyKey
+  });
+  if(error) throw new Error(error.message);
+  return data;
+}
+
+export async function updateTournamentRPC(params: {
+  earningId: string; prizeMoneyPaise: number; entryFeePaise: number; result: 'won' | 'lost';
+  position: number | null; tournamentName?: string; tournamentType?: string; description?: string;
+  earnedAtISO: string; isOutsideSession: boolean; forcePaidAdjustment?: boolean;
+  adjustmentReason?: string; standingsPath?: string | null; certificatePath?: string | null;
+}) {
+  const {data,error} = await supabase.rpc('update_tournament', {
+    p_earning_id: params.earningId, p_prize_money_paise: params.prizeMoneyPaise,
+    p_entry_fee_paise: params.entryFeePaise, p_tournament_result: params.result,
+    p_position: params.position, p_standings_path: params.standingsPath ?? null,
+    p_certificate_path: params.certificatePath ?? null,
+    p_tournament_name: params.tournamentName || null, p_tournament_type: params.tournamentType || null,
+    p_description: params.description || null, p_earned_at: params.earnedAtISO,
+    p_is_outside_session: params.isOutsideSession, p_force_paid_adjustment: Boolean(params.forcePaidAdjustment),
+    p_adjustment_reason: params.adjustmentReason || null
+  });
+  if(error) throw new Error(error.message);
+  return data;
+}

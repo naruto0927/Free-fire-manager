@@ -39,13 +39,13 @@ export default function App() {
             }
           >
             <Route path="/" element={<DashboardPage />} />
-            <Route path="/add-earnings" element={<AddEarningsPage />} />
+            <Route path="/add-earnings" element={<ProtectedRoute adminOnly><AddEarningsPage /></ProtectedRoute>} />
             <Route path="/earnings" element={<EarningsHistoryPage />} />
             <Route path="/players" element={<PlayersPage />} />
             <Route path="/dividends" element={<DividendsPage />} />
             <Route path="/statistics" element={<StatisticsPage />} />
             <Route path="/reports" element={<ReportsPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/settings" element={<ProtectedRoute adminOnly><SettingsPage /></ProtectedRoute>} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

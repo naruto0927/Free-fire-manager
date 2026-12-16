@@ -7,19 +7,19 @@ import { isSupabaseConfigured } from '@/lib/supabase';
 import { Button, Card, CardContent, Input, Label } from '@/components/ui/primitives';
 
 export function LoginPage() {
-  const { user, isAuthorizedAdmin, signIn } = useAuth();
+  const { user, isAuthorizedAdmin, isAuthorizedViewer, signIn } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  if (user && isAuthorizedAdmin) {
+  if (user && (isAuthorizedAdmin || isAuthorizedViewer)) {
     return <Navigate to="/" replace />;
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!email.trim() || !password) {
-      toast.error('Enter your administrator email and password.');
+      toast.error('Enter your account email and password.');
       return;
     }
     setSubmitting(true);
@@ -28,7 +28,7 @@ export function LoginPage() {
     if (error) {
       toast.error(error);
     } else {
-      toast.success('Welcome back, Administrator.');
+      toast.success('Welcome back.');
     }
   }
 
@@ -46,7 +46,7 @@ export function LoginPage() {
             Squad Earnings & Dividend Manager
           </p>
           <p className="mt-2 text-xs text-zinc-400">
-            Administrator access only. Public registration is disabled.
+            Authorized administrators and viewers only. Public registration is disabled.
           </p>
         </div>
 
@@ -68,7 +68,7 @@ export function LoginPage() {
           <CardContent className="p-6">
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <Label htmlFor="email">Administrator Email</Label>
+                <Label htmlFor="email">Account Email</Label>
                 <div className="relative">
                   <Mail className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-zinc-500" />
                   <Input

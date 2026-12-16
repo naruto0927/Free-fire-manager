@@ -1,3 +1,4 @@
+import { useAuth } from '@/contexts/AuthContext';
 import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Wallet, History, SlidersHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
@@ -37,6 +38,7 @@ import { EmptyState } from '@/components/shared/EmptyState';
 import { PaymentStatusBadge } from '@/components/shared/StatusBadge';
 
 export function DividendsPage() {
+  const { isAuthorizedAdmin } = useAuth();
   const [allocations, setAllocations] = useState<AllocationSummary[]>([]);
   const [players, setPlayers] = useState<Player[]>([]);
   const [loading, setLoading] = useState(true);
@@ -317,7 +319,7 @@ export function DividendsPage() {
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">
                         <div className="inline-flex items-center gap-1.5">
-                          {a.pending_paise > 0 && (
+                          {isAuthorizedAdmin && a.pending_paise > 0 && (
                             <>
                               <Button
                                 variant="success"
@@ -487,7 +489,7 @@ export function DividendsPage() {
             )}
 
             {/* Audited Adjustment Section */}
-            <div className="space-y-3 rounded-xl border border-zinc-800 bg-[#0d0d11] p-4">
+            {isAuthorizedAdmin && <div className="space-y-3 rounded-xl border border-zinc-800 bg-[#0d0d11] p-4">
               <div className="flex items-center gap-2 text-xs font-semibold text-zinc-200">
                 <SlidersHorizontal className="h-3.5 w-3.5 text-orange-400" />
                 Record Audited Payment Adjustment
@@ -521,7 +523,7 @@ export function DividendsPage() {
                   {submittingAdjust ? 'Logging...' : 'Apply Audited Adjustment'}
                 </Button>
               </div>
-            </div>
+            </div>}
           </div>
         )}
       </Modal>

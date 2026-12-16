@@ -6,6 +6,7 @@ interface AuthContextValue {
   user: User | null;
   session: Session | null;
   isAuthorizedAdmin: boolean;
+  isAuthorizedViewer: boolean;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
@@ -18,64 +19,59 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [isAuthorizedAdmin, setIsAuthorizedAdmin] = useState(false);
+  const [isAuthorizedViewer, setIsAuthorizedViewer] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  async function verifyAdminStatus(currentUser: User | null) {
-    if (!currentUser) {
-      setIsAuthorizedAdmin(false);
-      return;
-    }
-    const { data, error } = await supabase.rpc('is_authorized_admin');
-    if (error) {
-      console.error('Admin verification failed:', error.message);
-      setIsAuthorizedAdmin(false);
-      return;
-    }
-    setIsAuthorizedAdmin(Boolean(data));
+  async function getRoles() {
+    const admin = await supabase.rpc('is_authorized_admin');
+    if (!admin.error && admin.data === true) return {admin: true, viewer: false};
+    const viewer = await supabase.rpc('is_authorized_viewer');
+    return {admin: false, viewer: !viewer.error && viewer.data === true};
   }
 
   useEffect(() => {
     let mounted = true;
-
-    supabase.auth.getSession().then(async ({ data }) => {
+    let generation = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
+      const version = ++generation;
+      clearTimeout(timer);
       if (!mounted) return;
-      setSession(data.session);
-      setUser(data.session?.user ?? null);
-      await verifyAdminStatus(data.session?.user ?? null);
-      if (mounted) setLoading(false);
+      setSession(next);
+      setUser(next?.user ?? null);
+      setIsAuthorizedAdmin(false);
+      setIsAuthorizedViewer(false);
+      setLoading(true);
+      // Do not await Supabase requests inside its auth callback.
+      timer = setTimeout(async () => {
+        try {
+          const roles = next ? await getRoles() : {admin:false,viewer:false};
+          if (mounted && version === generation) {
+            setIsAuthorizedAdmin(roles.admin);
+            setIsAuthorizedViewer(roles.viewer);
+          }
+        } catch {
+          if (mounted && version === generation) {
+            setIsAuthorizedAdmin(false);
+            setIsAuthorizedViewer(false);
+          }
+        } finally {
+          if (mounted && version === generation) setLoading(false);
+        }
+      }, 0);
     });
-
-    const { data: listener } = supabase.auth.onAuthStateChange(async (_event, newSession) => {
-      if (!mounted) return;
-      setSession(newSession);
-      setUser(newSession?.user ?? null);
-      await verifyAdminStatus(newSession?.user ?? null);
-      if (mounted) setLoading(false);
-    });
-
-    return () => {
-      mounted = false;
-      listener.subscription.unsubscribe();
-    };
+    return () => { mounted = false; clearTimeout(timer); listener.subscription.unsubscribe(); };
   }, []);
 
   async function signIn(email: string, password: string) {
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) {
-      return { error: error.message };
-    }
-    const { data: adminOk, error: adminErr } = await supabase.rpc('is_authorized_admin');
-    if (adminErr || !adminOk) {
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) return {error:error.message};
+    const roles = await getRoles();
+    if (!roles.admin && !roles.viewer) {
       await supabase.auth.signOut();
-      return {
-        error:
-          'Access denied: this account is not registered in the authorized admin_users table.',
-      };
+      return {error:'Access denied: account is not authorized.'};
     }
-    setSession(data.session);
-    setUser(data.user);
-    setIsAuthorizedAdmin(true);
-    return { error: null };
+    return {error:null};
   }
 
   async function signOut() {
@@ -83,6 +79,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setSession(null);
     setUser(null);
     setIsAuthorizedAdmin(false);
+    setIsAuthorizedViewer(false);
   }
 
   async function updatePassword(newPassword: string) {
@@ -96,6 +93,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         user,
         session,
         isAuthorizedAdmin,
+        isAuthorizedViewer,
         loading,
         signIn,
         signOut,
