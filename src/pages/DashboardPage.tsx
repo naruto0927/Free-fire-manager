@@ -271,7 +271,7 @@ export function DashboardPage() {
   const paidVsPendingData = useMemo(
     () => [
       { name: 'Paid Dividends', value: metrics.dividendsPaid / 100, color: '#22c55e' },
-      { name: 'Pending Dividends', value: metrics.dividendsPending / 100, color: '#f59e0b' },
+      { name: 'Pending Dividends', value: Math.max(0, metrics.dividendsPending) / 100, color: '#f59e0b' },
     ],
     [metrics.dividendsPaid, metrics.dividendsPending]
   );
@@ -377,7 +377,7 @@ export function DashboardPage() {
           <div className="flex items-center justify-between gap-3"><span className="text-zinc-300">Defeat entry fees</span><span className="font-semibold tabular-nums text-red-400">{formatPaiseToINR(-metrics.monthlyDefeatFees)}</span></div>
           {metrics.monthlyOtherLosses > 0 && <div className="flex items-center justify-between gap-3"><span className="text-zinc-300">Other tournament losses</span><span className="font-semibold tabular-nums text-red-400">{formatPaiseToINR(-metrics.monthlyOtherLosses)}</span></div>}
           <div className="flex items-center justify-between gap-3 border-t border-slate-600/60 pt-2"><span className="font-bold">Team net after losses</span><span className={`font-bold tabular-nums ${metrics.monthPaise < 0 ? 'text-red-400' : 'text-emerald-400'}`}>{formatPaiseToINR(metrics.monthPaise)}</span></div>
-          <p className="text-xs text-zinc-400">Team losses do not reduce player dividends or previously recorded payments.</p>
+          <p className="text-xs text-zinc-400">Defeat fees reduce player pending balances; past payments remain unchanged.</p>
         </div>
       </section>
       {/* Global Date Filter Bar */}
