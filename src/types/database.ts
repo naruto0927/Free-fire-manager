@@ -70,6 +70,7 @@ export interface EarningAllocation {
 
 export interface AllocationSummary {
   loss_paise?: number;
+  deduction_paise?: number;
   allocation_id: string;
   earning_id: string;
   player_id: string;
@@ -129,3 +130,5 @@ export interface SplitPreviewRow {
   sharePaise: number;
   hasRemainderPaise: boolean;
 }
+
+export interface PlayerDeduction { id:string; allocation_id:string; amount_paise:number; reason:string; request_id:string; created_at:string; created_by:string; }
