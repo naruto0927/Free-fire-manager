@@ -1,3 +1,4 @@
+import { useAuth } from '@/contexts/AuthContext';
 import React, { useEffect, useState } from 'react';
 import { UserPlus, Pencil, Power, Eye, ShieldCheck, ShieldOff } from 'lucide-react';
 import { toast } from 'sonner';
@@ -26,6 +27,7 @@ import { EmptyState } from '@/components/shared/EmptyState';
 import { PaymentStatusBadge } from '@/components/shared/StatusBadge';
 
 export function PlayersPage() {
+  const { isAuthorizedAdmin } = useAuth();
   const [players, setPlayers] = useState<PlayerFinancialSummary[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -152,10 +154,10 @@ export function PlayersPage() {
             player never alters or deletes historical records.
           </p>
         </div>
-        <Button onClick={openAddModal}>
+        {isAuthorizedAdmin && <Button onClick={openAddModal}>
           <UserPlus className="h-4 w-4" />
           Add Player
-        </Button>
+        </Button>}
       </div>
 
       {loading ? (
@@ -168,7 +170,7 @@ export function PlayersPage() {
         <EmptyState
           title="No squad players added yet"
           description="Add your Free Fire MAX squad members to start splitting tournament earnings automatically."
-          action={<Button onClick={openAddModal}>Add First Player</Button>}
+          action={isAuthorizedAdmin ? <Button onClick={openAddModal}>Add First Player</Button> : undefined}
         />
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -230,7 +232,7 @@ export function PlayersPage() {
                     <Eye className="h-3.5 w-3.5" />
                     Financials
                   </Button>
-                  <div className="flex items-center gap-1.5">
+                  {isAuthorizedAdmin && <div className="flex items-center gap-1.5">
                     <Button variant="ghost" size="sm" onClick={() => openEditModal(p)}>
                       <Pencil className="h-3.5 w-3.5" />
                       Edit
@@ -243,7 +245,7 @@ export function PlayersPage() {
                       <Power className="h-3.5 w-3.5" />
                       {p.is_active ? 'Deactivate' : 'Activate'}
                     </Button>
-                  </div>
+                  </div>}
                 </div>
               </CardContent>
             </Card>
