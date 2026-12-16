@@ -69,6 +69,7 @@ export interface EarningAllocation {
 }
 
 export interface AllocationSummary {
+  loss_paise?: number;
   allocation_id: string;
   earning_id: string;
   player_id: string;
