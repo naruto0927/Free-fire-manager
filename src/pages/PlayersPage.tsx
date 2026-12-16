@@ -1,6 +1,6 @@
 import { useAuth } from '@/contexts/AuthContext';
 import React, { useEffect, useState } from 'react';
-import { UserPlus, Pencil, Power, Eye, ShieldCheck, ShieldOff } from 'lucide-react';
+import { UserPlus, Pencil, Power, Eye, ShieldCheck, ShieldOff, UserRound, Trophy, ExternalLink } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   createPlayer,
@@ -147,11 +147,10 @@ export function PlayersPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="arena-hero rounded-xl p-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-sm text-zinc-400">
-            Active players automatically receive equal dividends on new earnings. Deactivating a
-            player never alters or deletes historical records.
+          <p className="mb-1 text-xs font-bold uppercase tracking-[.22em] text-amber-300">EGOISTS / Roster</p><h2 className="mb-2 text-2xl font-black italic uppercase">Squad profiles</h2><p className="text-sm text-zinc-400">
+            Active squad members share tournament winnings. Historical records remain intact.
           </p>
         </div>
         {isAuthorizedAdmin && <Button onClick={openAddModal}>
@@ -177,11 +176,12 @@ export function PlayersPage() {
           {players.map((p) => (
             <Card
               key={p.player_id}
-              className={`transition ${
+              className={`arena-player transition ${
                 p.is_active ? 'border-zinc-800 hover:border-orange-500/40' : 'border-zinc-800/60 opacity-75'
               }`}
             >
-              <CardContent className="p-5 space-y-4">
+              <CardContent className="p-4 sm:p-5 space-y-4">
+                <div className="arena-player-banner flex items-end justify-between gap-3 p-4"><div className="flex h-16 w-16 items-center justify-center border border-amber-400/60 bg-slate-950/80 text-amber-300"><UserRound className="h-8 w-8"/></div><div className="text-right"><p className="text-[10px] font-bold tracking-widest text-amber-300">SQUAD MEMBER</p><p className="mt-1 flex items-center gap-1 text-xs text-zinc-200"><Trophy className="h-3 w-3"/>{p.tournaments_participated} tournaments</p></div></div>
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <h3 className="truncate text-base font-bold text-zinc-100">{p.name}</h3>
@@ -227,12 +227,12 @@ export function PlayersPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 pt-1">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                   <Button variant="outline" size="sm" onClick={() => openDetail(p)}>
                     <Eye className="h-3.5 w-3.5" />
-                    Financials
+                    Profile
                   </Button>
-                  {isAuthorizedAdmin && <div className="flex items-center gap-1.5">
+                  {isAuthorizedAdmin && <div className="flex flex-wrap items-center gap-1.5">
                     <Button variant="ghost" size="sm" onClick={() => openEditModal(p)}>
                       <Pencil className="h-3.5 w-3.5" />
                       Edit
@@ -314,7 +314,7 @@ export function PlayersPage() {
       <Modal
         open={Boolean(detailPlayer)}
         onClose={() => setDetailPlayer(null)}
-        title={detailPlayer ? `${detailPlayer.name} — Financial Profile` : ''}
+        title={detailPlayer ? `${detailPlayer.name} — Squad Profile` : ''}
         description={
           detailPlayer
             ? `${detailPlayer.free_fire_ign ? `IGN: ${detailPlayer.free_fire_ign} • ` : ''}Added ${formatISTDate(detailPlayer.created_at)}`
@@ -324,7 +324,8 @@ export function PlayersPage() {
       >
         {detailPlayer && (
           <div className="space-y-5">
-            <div className="grid grid-cols-3 gap-3">
+            <div className="arena-player-banner flex flex-wrap items-center gap-4 p-4"><div className="flex h-16 w-16 items-center justify-center border border-amber-400/60 bg-slate-950/80 text-amber-300"><UserRound className="h-8 w-8"/></div><div className="min-w-0 flex-1"><p className="text-xl font-bold break-words">{detailPlayer.free_fire_ign || detailPlayer.name}</p><p className="text-xs text-zinc-400">UID: {detailPlayer.free_fire_uid || "Not set"}</p><p className="text-xs text-zinc-400">{detailPlayer.tournaments_participated} recorded tournaments</p></div>{detailPlayer.free_fire_uid && /^\d{5,15}$/.test(detailPlayer.free_fire_uid) && <a href="https://www.freefirecommunity.com/tools/ff-id-checker" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-md border border-amber-400/50 px-3 py-2 text-xs text-amber-300"><ExternalLink className="h-4 w-4"/> External UID lookup</a>}</div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               <div className="rounded-xl border border-zinc-800 bg-[#0d0d11] p-3.5">
                 <p className="text-[11px] text-zinc-400">Total Earned</p>
                 <p className="mt-1 font-mono text-lg font-bold text-zinc-100">

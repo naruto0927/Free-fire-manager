@@ -281,7 +281,7 @@ export function DashboardPage() {
   if (loading) {
     return (
       <div className="space-y-6">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           {Array.from({ length: 8 }).map((_, i) => (
             <Skeleton key={i} className="h-28 w-full" />
           ))}
@@ -355,6 +355,17 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
+      <section className="arena-hero rounded-3xl p-5 sm:p-7">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div><p className="text-xs font-bold uppercase tracking-[0.22em] text-amber-400">Squad headquarters</p><h2 className="mt-2 break-words text-lg sm:text-2xl font-bold tracking-tight sm:text-3xl">Tournament overview</h2><p className="mt-1 text-sm text-zinc-400">{nowIST().format('dddd, DD MMM YYYY')} · IST</p></div>
+          {isAuthorizedAdmin && <Link to="/add-earnings"><Button><Trophy className="h-4 w-4" /> New tournament</Button></Link>}
+        </div>
+        <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3">
+          <div><p className="text-xs text-zinc-400">Monthly team net</p><p className="mt-1 break-words text-2xl font-bold tabular-nums text-amber-300">{formatPaiseToINR(metrics.monthPaise)}</p></div>
+          <div><p className="text-xs text-zinc-400">Active players</p><p className="mt-1 text-2xl font-bold">{metrics.activePlayersCount}</p></div>
+          <div><p className="text-xs text-zinc-400">Lifetime net</p><p className="mt-1 break-words text-2xl font-bold tabular-nums">{formatPaiseToINR(metrics.lifetimePaise)}</p></div>
+        </div>
+      </section>
       {/* Global Date Filter Bar */}
       <Card>
         <CardContent className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
@@ -364,7 +375,7 @@ export function DashboardPage() {
                 key={p.id}
                 type="button"
                 onClick={() => setPreset(p.id)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                className={`rounded-lg px-3 py-2.5 text-xs font-medium transition ${
                   preset === p.id
                     ? 'bg-orange-500 text-white shadow-sm'
                     : 'bg-zinc-900 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100'
@@ -401,7 +412,7 @@ export function DashboardPage() {
           const Icon = card.icon;
           return (
             <Card key={card.title} className="transition hover:border-zinc-700">
-              <CardContent className="p-5">
+              <CardContent className="p-3 sm:p-5">
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <p className="text-xs font-medium text-zinc-400">{card.title}</p>
@@ -495,7 +506,7 @@ export function DashboardPage() {
               title="No earnings recorded for this day"
               description="Record a tournament earning or navigate to another date."
               action={isAuthorizedAdmin ? <Link to="/add-earnings">
-                  <Button size="sm">Record Earning</Button>
+                  <Button size="sm">New tournament</Button>
                 </Link> : undefined}
             />
           ) : (

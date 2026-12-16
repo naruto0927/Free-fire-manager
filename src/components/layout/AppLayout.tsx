@@ -37,7 +37,7 @@ export function AppLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
   const visibleNav = NAV_ITEMS.filter(i => isAuthorizedAdmin || !['/add-earnings','/settings'].includes(i.to));
-  const mobileItems = visibleNav.slice(0,5);
+  const mobileItems = visibleNav.filter(i => ['/', '/earnings', '/players', '/dividends'].includes(i.to));
 
   const currentPage =
     NAV_ITEMS.find((item) =>
@@ -45,9 +45,9 @@ export function AppLayout() {
     )?.label ?? 'Dashboard';
 
   return (
-    <div className="flex min-h-screen bg-[#09090b] text-zinc-100">
+    <div className="arena-shell flex min-h-screen text-zinc-100">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-zinc-800/80 bg-[#0d0d11]">
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-zinc-800/80 bg-[#111824]">
         <div className="flex h-16 items-center gap-3 border-b border-zinc-800/80 px-5">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-red-600 to-orange-500 shadow-lg shadow-orange-950/50">
             <Flame className="h-5 w-5 text-white" />
@@ -106,7 +106,7 @@ export function AppLayout() {
             className="fixed inset-0 bg-black/70 backdrop-blur-sm"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="fixed inset-y-0 left-0 flex w-72 flex-col border-r border-zinc-800 bg-[#0d0d11] shadow-2xl">
+          <aside className="fixed inset-y-0 left-0 flex w-72 flex-col border-r border-zinc-800 bg-[#111824] shadow-2xl">
             <div className="flex h-16 items-center justify-between border-b border-zinc-800 px-5">
               <div className="flex items-center gap-2.5">
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-red-600 to-orange-500">
@@ -159,8 +159,8 @@ export function AppLayout() {
       )}
 
       {/* Main Content Area */}
-      <div className="flex flex-1 flex-col lg:pl-64">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-zinc-800/80 bg-[#09090b]/90 px-4 backdrop-blur-md lg:px-8">
+      <div className="flex min-w-0 flex-1 flex-col lg:pl-64">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-zinc-800/80 bg-[#0b1018]/95 px-4 backdrop-blur-md lg:px-8">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -193,14 +193,14 @@ export function AppLayout() {
           </div>
         </header>
 
-        <main className="flex-1 px-4 py-6 pb-24 lg:px-8 lg:pb-10">
+        <main className="min-w-0 flex-1 px-3 py-5 pb-24 sm:px-6 lg:px-8 lg:pb-10">
           <div className="mx-auto max-w-7xl">
             <Outlet />
           </div>
         </main>
 
         {/* Mobile Bottom Navigation */}
-        <nav className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-zinc-800 bg-[#0d0d11]/95 px-2 py-2 backdrop-blur-md lg:hidden">
+        <nav className="arena-bottom fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-zinc-800 bg-[#111824]/95 px-2 py-2 backdrop-blur-md lg:hidden">
           {mobileItems.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
@@ -208,15 +208,16 @@ export function AppLayout() {
               end={to === '/'}
               className={({ isActive }) =>
                 cn(
-                  'flex flex-col items-center gap-1 rounded-xl px-2.5 py-1 text-[10px] font-medium transition',
+                  'flex flex-col items-center gap-1 rounded-xl min-w-14 px-2 py-2 text-[11px] font-medium transition',
                   isActive ? 'text-orange-400' : 'text-zinc-400'
                 )
               }
             >
-              <Icon className="h-4 w-4" />
-              <span>{label.split(' ')[0]}</span>
+              <Icon className="h-5 w-5" />
+              <span>{to === '/' ? 'Home' : to === '/earnings' ? 'History' : label}</span>
             </NavLink>
           ))}
+          <button type="button" onClick={() => setMobileMenuOpen(true)} className="flex min-w-14 flex-col items-center gap-1 rounded-xl px-2 py-2 text-[11px] text-zinc-400" aria-label="More navigation"><Menu className="h-5 w-5" />More</button>
         </nav>
       </div>
     </div>

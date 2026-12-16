@@ -162,7 +162,7 @@ export function AddEarningsPage() {
       {/* Entry Form */}
       <Card className="lg:col-span-3">
         <CardHeader>
-          <CardTitle>Tournament Management</CardTitle>
+          <CardTitle>Record tournament</CardTitle>
           <CardDescription>
             Amounts are stored in exact integer paise and split equally among all currently active
             squad players.
@@ -170,6 +170,7 @@ export function AddEarningsPage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleValidateAndConfirm} className="space-y-4">
+            <fieldset className="space-y-2"><legend className="text-sm font-semibold">Match result</legend><div className="grid grid-cols-2 gap-3">{(['won','lost'] as const).map(value => <button key={value} type="button" aria-pressed={result===value} onClick={()=>setResult(value)} className={`rounded-2xl border p-4 text-left transition ${result===value ? (value==='won' ? 'border-emerald-400 bg-emerald-500/15 text-emerald-300' : 'border-red-400 bg-red-500/15 text-red-300') : 'border-zinc-700 text-zinc-400'}`}><span className="block text-lg font-bold">{value==='won' ? 'Victory' : 'Defeat'}</span><span className="text-xs">{value==='won' ? 'Prize received' : 'Team absorbs loss'}</span></button>)}</div></fieldset>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <Label htmlFor="amount">Prize Money (INR ₹) *</Label>
@@ -209,8 +210,7 @@ export function AddEarningsPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div><Label htmlFor="result">Result</Label><Select id="result" value={result} onChange={e => setResult(e.target.value === 'lost' ? 'lost' : 'won')}><option value="won">Won / Prize received</option><option value="lost">Lost</option></Select></div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div><Label htmlFor="fee">Entry Fee (INR)</Label><Input id="fee" inputMode="decimal" value={feeInput} onChange={e => setFeeInput(e.target.value)} required /></div>
               <div><Label htmlFor="position">Overall Position</Label><Input id="position" type="number" min="1" step="1" value={position} onChange={e => setPosition(e.target.value)} /></div>
             </div>
@@ -286,7 +286,7 @@ export function AddEarningsPage() {
               />
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-2">
+            <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
               <Button variant="outline" onClick={() => navigate('/earnings')}>
                 Cancel
               </Button>
@@ -295,7 +295,7 @@ export function AddEarningsPage() {
                 disabled={!valid || activePlayers.length === 0}
               >
                 <CheckCircle2 className="h-4 w-4" />
-                Review & Save Tournament
+                Review & save
               </Button>
             </div>
           </form>
@@ -303,7 +303,7 @@ export function AddEarningsPage() {
       </Card>
 
       {/* Live Equal Dividend Split Preview */}
-      <Card className="lg:col-span-2">
+      <Card className="lg:col-span-2 lg:sticky lg:top-24 self-start">
         <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle>Dividend Split Preview</CardTitle>
