@@ -1,3 +1,4 @@
+import { useAuth } from '@/contexts/AuthContext';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
@@ -74,6 +75,7 @@ const PRESETS: { id: DateRangePreset; label: string }[] = [
 ];
 
 export function DashboardPage() {
+  const { isAuthorizedAdmin } = useAuth();
   const [preset, setPreset] = useState<DateRangePreset>('last_30_days');
   const [customStart, setCustomStart] = useState(() => nowIST().subtract(29, 'day').format('YYYY-MM-DD'));
   const [customEnd, setCustomEnd] = useState(() => nowIST().format('YYYY-MM-DD'));
@@ -492,11 +494,9 @@ export function DashboardPage() {
             <EmptyState
               title="No earnings recorded for this day"
               description="Record a tournament earning or navigate to another date."
-              action={
-                <Link to="/add-earnings">
+              action={isAuthorizedAdmin ? <Link to="/add-earnings">
                   <Button size="sm">Record Earning</Button>
-                </Link>
-              }
+                </Link> : undefined}
             />
           ) : (
             <div className="overflow-x-auto rounded-xl border border-zinc-800">
@@ -712,11 +712,9 @@ export function DashboardPage() {
             <EmptyState
               title="No tournament earnings yet"
               description="Add your squad players and record your first tournament earning."
-              action={
-                <Link to="/add-earnings">
+              action={isAuthorizedAdmin ? <Link to="/add-earnings">
                   <Button size="sm">Add First Earning</Button>
-                </Link>
-              }
+                </Link> : undefined}
             />
           ) : (
             <div className="overflow-x-auto">
