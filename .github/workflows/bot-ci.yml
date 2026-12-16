@@ -1,0 +1,14 @@
+name: Telegram bot validation
+on:
+  push:
+    branches: [telegram-bot]
+permissions:
+  contents: read
+jobs:
+  bot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t ff-worker:test .
+      - run: docker run --rm --entrypoint python ff-worker:test -c "import pathlib; [compile(p.read_bytes(), str(p), 'exec') for p in pathlib.Path('/app').glob('*.py')]"
+      - run: docker run --rm --entrypoint python ff-worker:test -m unittest -v test_owner

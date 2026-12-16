@@ -4,7 +4,7 @@ Deploy only after applying and testing migrations 004–008 in order.
 
 ## Koyeb
 - Create a Web Service connected to this GitHub repository.
-- Choose the approved branch (development only for testing).
+- Choose the `telegram-bot` branch.
 - Select Dockerfile build, with repository root as build context and `Dockerfile` as Dockerfile path.
 - Configure one instance, HTTP port 8000, health check GET /health.
 - Choose free instance if available for your account and region.
@@ -30,3 +30,6 @@ Health responds 503 until Telegram startup and a successful queue poll. No crede
 
 ## Evidence
 Uploads are private and capped at 10 MB per image. Very large pixel dimensions can be rejected by the worker. Replaced or failed uploads can leave unreferenced objects; cleanup is not yet automated.
+
+## Owner panel
+Set `OWNER_ID` to your numeric Telegram user ID. The bot accepts commands only from that ID in a private chat. Send /start to the bot. /help lists all commands. /retry and /sync require the tournament UUID; /reconcile requires the UUID and a verified channel message ID, or the explicit value none after you have checked the channel. No bulk resends are performed. Pause is process-local and resets on restart. The queue remains persistent in Supabase.
