@@ -48,3 +48,12 @@ body { background: #0b1018; font-family: Inter, ui-sans-serif, system-ui, sans-s
 .arena-scroll { scrollbar-width: thin; }
 @media(max-width:639px){ .arena-shell main { padding-bottom:calc(88px + env(safe-area-inset-bottom)); } .arena-bottom { padding-bottom:calc(8px + env(safe-area-inset-bottom)); } input:not([type=checkbox]), select, textarea { font-size:16px; } }
 @media(prefers-reduced-motion:reduce){ *,*::before,*::after { animation-duration:0.01ms!important; transition-duration:0.01ms!important; } }
+
+/* Original esports-inspired interface; no third-party game assets. */
+.arena-shell { background: linear-gradient(120deg,#0b1018ed,#111827e8),repeating-linear-gradient(135deg,#273141 0 1px,transparent 1px 20px); }
+.arena-card { border-radius: 8px; border-color:#394150; background:linear-gradient(140deg,#202631,#121821); }
+.arena-hero { border-radius: 8px; background: linear-gradient(115deg,#141b25 15%,#242c37 65%,#514422); border-left:3px solid #facc15; }
+.arena-player-banner { background:linear-gradient(115deg,#252e3b,#1b2330 58%,#66501e),repeating-linear-gradient(135deg,transparent 0 12px,#fff1 12px 13px); border-bottom:2px solid #b89436; }
+.arena-player { overflow:hidden; }
+.arena-shell header h1 { font-weight:800; letter-spacing:.04em; text-transform:uppercase; }
+.arena-shell a[aria-current=page] { color:#facc15; }
