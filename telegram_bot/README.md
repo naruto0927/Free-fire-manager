@@ -1,6 +1,6 @@
 # Telegram worker deployment (Koyeb)
 
-Deploy only after applying and testing migrations 004–007 in order.
+Deploy only after applying and testing migrations 004–008 in order.
 
 ## Koyeb
 - Create a Web Service connected to this GitHub repository.
@@ -24,7 +24,7 @@ docker run --rm --env-file telegram_bot/.env -p 8000:8000 ff-tournament-worker
 Use a test database and test channel, not production, for smoke tests.
 
 ## Delivery semantics
-The outbox provides at-least-once processing, not exactly-once delivery. A crash after Telegram accepts a new post but before the database acknowledgement can create a duplicate. Review the unique tournament ID in captions and reconcile duplicates manually until a stronger reconciliation mechanism is implemented. Do not run multiple worker instances during initial deployment.
+The outbox provides at-least-once processing, not exactly-once delivery. Migration 008 persists an uncertain-send marker before each new post. If acknowledgement is lost, the worker refuses to send another copy until an administrator reconciles it. Inspect the private channel for the tournament ID in the caption, then call reconcile_telegram_send with the earning UUID and both actual Telegram IDs, or null for both only after confirming no post exists. This is manual recovery, not exactly-once delivery. Do not run multiple worker instances during initial deployment.
 
 Health responds 503 until Telegram startup and a successful queue poll. No credentials or financial data are exposed in health responses.
 
