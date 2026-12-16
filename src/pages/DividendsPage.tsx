@@ -5,7 +5,6 @@ import { toast } from 'sonner';
 import {
   adjustPaymentRPC,
   fetchAllocations,
-  fetchEarnings,
   fetchPayments,
   fetchPlayers,
   recordPaymentRPC,
@@ -24,7 +23,7 @@ import {
   toISTDatetimeLocalValue,
 } from '@/lib/datetime';
 import { generateIdempotencyKey } from '@/lib/utils';
-import type { AllocationSummary, Earning, Payment, PaymentStatus, Player } from '@/types/database';
+import type { AllocationSummary, Payment, PaymentStatus, Player } from '@/types/database';
 import {
   Button,
   Card,
@@ -41,7 +40,6 @@ import { PaymentStatusBadge } from '@/components/shared/StatusBadge';
 export function DividendsPage() {
   const { isAuthorizedAdmin } = useAuth();
   const [allocations, setAllocations] = useState<AllocationSummary[]>([]);
-  const [earnings, setEarnings] = useState<Earning[]>([]);
   const [players, setPlayers] = useState<Player[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -70,8 +68,7 @@ export function DividendsPage() {
   async function loadData() {
     setLoading(true);
     try {
-      const [aData, pData, eData] = await Promise.all([fetchAllocations(), fetchPlayers(), fetchEarnings()]);
-      setEarnings(eData);
+      const [aData, pData] = await Promise.all([fetchAllocations(), fetchPlayers()]);
       setAllocations(aData);
       setPlayers(pData);
     } catch (err) {
@@ -108,23 +105,18 @@ export function DividendsPage() {
     );
   }, [filtered]);
 
-  // Team losses are counted once per active tournament, never per allocation.
-  // Individual player and paid-only views must not absorb team-level expenses.
-  const teamScope = playerFilter === 'all' && statusFilter !== 'paid' && statusFilter !== 'reversed';
-  const defeatDeduction = useMemo(() => {
-    if (!teamScope) return 0;
-    return earnings.reduce((sum, e) => {
-      if (e.status !== 'active' || e.tournament_result !== 'lost') return sum;
-      const day = getISTDayKey(e.earned_at);
-      if ((startDate && day < startDate) || (endDate && day > endDate)) return sum;
-      return sum + Math.max(0, -(e.team_net_paise ?? -(e.entry_fee_paise ?? 0)));
-    }, 0);
-  }, [earnings, teamScope, startDate, endDate]);
-  const adjustedPending = totals.pending - defeatDeduction;
+  const defeatDeduction = filtered.reduce((sum, a) => sum + (a.loss_paise ?? 0), 0);
+  const adjustedPending = totals.pending;
+  const playerNet = useMemo(() => {
+    const result = new Map<string, number>();
+    for (const a of allocations) result.set(a.player_id, (result.get(a.player_id) ?? 0) + a.pending_paise);
+    return result;
+  }, [allocations]);
+  const payable = (a: AllocationSummary) => Math.max(0, Math.min(a.pending_paise, playerNet.get(a.player_id) ?? 0));
 
   function openPaymentModal(alloc: AllocationSummary, fullPay: boolean) {
     setPayModalAlloc(alloc);
-    setPayAmountInput(fullPay ? paiseToPlainDecimal(alloc.pending_paise) : '');
+    setPayAmountInput(fullPay ? paiseToPlainDecimal(payable(alloc)) : '');
     setPayDateLocal(toISTDatetimeLocalValue());
     setPayNote(fullPay ? 'Full dividend settlement' : '');
     setPayIdempotencyKey(generateIdempotencyKey('pay'));
@@ -137,9 +129,9 @@ export function DividendsPage() {
       toast.error('Enter a valid positive payment amount.');
       return;
     }
-    if (paise > payModalAlloc.pending_paise) {
+    if (paise > payable(payModalAlloc)) {
       toast.error(
-        `Payment cannot exceed the outstanding pending balance (${formatPaiseToINR(payModalAlloc.pending_paise)}).`
+        `Payment cannot exceed the outstanding pending balance (${formatPaiseToINR(payable(payModalAlloc))}).`
       );
       return;
     }
@@ -238,7 +230,7 @@ export function DividendsPage() {
             <p className={`mt-1 font-mono text-xl font-bold ${adjustedPending < 0 ? 'text-red-400' : 'text-amber-400'}`}>
               {loading ? '—' : formatPaiseToINR(adjustedPending)}
             </p>
-            {teamScope && <div className="mt-2 space-y-1 text-xs text-zinc-400"><p>Player pending: {formatPaiseToINR(totals.pending)}</p><p className="text-red-400">Defeat fees: {formatPaiseToINR(-defeatDeduction)}</p><p>Team balance only; individual dues unchanged.</p></div>}
+            <div className="mt-2 space-y-1 text-xs text-zinc-400"><p>Before defeat fees: {formatPaiseToINR(totals.pending + defeatDeduction)}</p><p className="text-red-400">Defeat fees: {formatPaiseToINR(-defeatDeduction)}</p><p>Player balances include loss shares.</p></div>
           </CardContent>
         </Card>
       </div>
@@ -324,7 +316,7 @@ export function DividendsPage() {
                         {a.tournament_name || 'Tournament Earning'}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-zinc-200">
-                        {formatPaiseToINR(a.share_paise)}
+                        {formatPaiseToINR(a.share_paise)}{Boolean(a.loss_paise) && <p className="text-red-400">Loss: {formatPaiseToINR(-(a.loss_paise ?? 0))}</p>}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-emerald-400">
                         {formatPaiseToINR(a.paid_paise)}
@@ -337,7 +329,7 @@ export function DividendsPage() {
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">
                         <div className="inline-flex items-center gap-1.5">
-                          {isAuthorizedAdmin && a.pending_paise > 0 && (
+                          {isAuthorizedAdmin && payable(a) > 0 && (
                             <>
                               <Button
                                 variant="success"
@@ -345,7 +337,7 @@ export function DividendsPage() {
                                 onClick={() => openPaymentModal(a, true)}
                               >
                                 <CheckCircle2 className="h-3.5 w-3.5" />
-                                Mark Paid
+                                Pay available
                               </Button>
                               <Button
                                 variant="outline"
@@ -414,7 +406,7 @@ export function DividendsPage() {
               <Input
                 type="text"
                 inputMode="decimal"
-                placeholder={`Max ${paiseToPlainDecimal(payModalAlloc.pending_paise)}`}
+                placeholder={`Max ${paiseToPlainDecimal(payable(payModalAlloc))}`}
                 value={payAmountInput}
                 onChange={(e) => setPayAmountInput(e.target.value)}
                 className="font-mono"
