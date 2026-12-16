@@ -32,16 +32,16 @@ jobs:
       - run: docker run -d --name ff-db -e POSTGRES_PASSWORD=test postgres:17
       - run: |
           for i in $(seq 1 60); do
-            if docker exec ff-db pg_isready -U postgres; then exit 0; fi
+            if docker exec ff-db pg_isready -h 127.0.0.1 -U postgres; then exit 0; fi
             sleep 1
           done
           exit 1
       - run: |
-          docker exec -i ff-db psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/ci_bootstrap.sql
+          docker exec -e PGPASSWORD=test -i ff-db psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 < supabase/tests/ci_bootstrap.sql
           for f in supabase/migrations/*.sql; do
             echo "Applying $f"
-            docker exec -i ff-db psql -U postgres -v ON_ERROR_STOP=1 < "$f" || exit 1
+            docker exec -e PGPASSWORD=test -i ff-db psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 < "$f" || exit 1
           done
-          docker exec -i ff-db psql -U postgres -v ON_ERROR_STOP=1 -c "INSERT INTO auth.users(id) VALUES ('00000000-0000-0000-0000-000000000001'); INSERT INTO public.admin_users(user_id,email) VALUES ('00000000-0000-0000-0000-000000000001','admin@example.invalid');"
-          docker exec -i ff-db psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/tournament_financial.sql
-          docker exec -i ff-db psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/viewer_permissions.sql
+          docker exec -e PGPASSWORD=test -i ff-db psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -c "INSERT INTO auth.users(id) VALUES ('00000000-0000-0000-0000-000000000001'); INSERT INTO public.admin_users(user_id,email) VALUES ('00000000-0000-0000-0000-000000000001','admin@example.invalid');"
+          docker exec -e PGPASSWORD=test -i ff-db psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 < supabase/tests/tournament_financial.sql
+          docker exec -e PGPASSWORD=test -i ff-db psql -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 < supabase/tests/viewer_permissions.sql
