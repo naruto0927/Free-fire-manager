@@ -1,3 +1,5 @@
+import { uploadEvidence } from '@/services/evidence';
+import { EvidenceInput } from '@/components/shared/TournamentEvidence';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, Users, IndianRupee, Clock } from 'lucide-react';
@@ -54,6 +56,8 @@ export function AddEarningsPage() {
   const [tournamentName, setTournamentName] = useState('');
   const [tournamentType, setTournamentType] = useState('Local Squad Tournament');
   const [earnedAtLocal, setEarnedAtLocal] = useState(() => toISTDatetimeLocalValue());
+  const [standings, setStandings] = useState<File|null>(null);
+  const [certificate, setCertificate] = useState<File|null>(null);
   const [description, setDescription] = useState('');
   const [outsideConfirmed, setOutsideConfirmed] = useState(false);
 
@@ -120,7 +124,10 @@ export function AddEarningsPage() {
     if (!valid || prizePaise === null || feePaise === null) return;
     setSubmitting(true);
     try {
+      const standingsPath = standings ? await uploadEvidence(standings) : undefined;
+      const certificatePath = certificate ? await uploadEvidence(certificate) : undefined;
       await recordTournamentRPC({
+        standingsPath, certificatePath,
         prizeMoneyPaise: prizePaise, entryFeePaise: feePaise, result, position: positionNumber,
         tournamentName,
         tournamentType,
@@ -268,6 +275,7 @@ export function AddEarningsPage() {
               </div>
             </div>
 
+            <div className="grid gap-3 sm:grid-cols-2"><EvidenceInput label="Overall standings (optional)" onChange={setStandings}/><EvidenceInput label="Certificate (optional)" onChange={setCertificate}/></div>
             <div>
               <Label htmlFor="description">Description / Notes (Optional)</Label>
               <Textarea
