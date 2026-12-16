@@ -2,10 +2,15 @@ import asyncio
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from pyrogram.enums import ParseMode
+from pyrogram import utils
 from pyrogram.types import InputMediaPhoto
 from pyrogram.errors import MessageNotModified, MessageIdInvalid
 from image_processor import compose
 from config import CHANNEL_ID
+
+# Pyrogram 2.0.106 predates newer Telegram channel IDs. Extend its
+# channel classification range before resolving a cold-session peer.
+utils.MIN_CHANNEL_ID = min(utils.MIN_CHANNEL_ID, -1007852516352)
 
 def money(value):
     n = int(value or 0)
@@ -46,7 +51,10 @@ def caption(record, allocations):
     notes = str(record.get("description") or "").strip()
     if notes:
         lines.append("Notes: "+notes[:120])
-    return "\n".join(lines)[:970] + "\nID: " + str(record["id"])
+    suffix = "\nID: " + str(record["id"])
+    budget = 1024 - len(suffix.encode("utf-16-le")) // 2
+    body = "\n".join(lines)
+    return body.encode("utf-16-le")[:budget * 2].decode("utf-16-le", errors="ignore") + suffix
 
 async def publish(client, db, record, allocations, job):
     if job.get('send_uncertain'):
@@ -57,6 +65,8 @@ async def publish(client, db, record, allocations, job):
         if message:
             await client.delete_messages(channel, int(message))
         return None, None
+    # Resolve before recording a send intent: a failed peer lookup cannot send a post.
+    await client.resolve_peer(channel if message else CHANNEL_ID)
     images = []
     for key in ("standings_path", "certificate_path"):
         if record.get(key):
