@@ -17,6 +17,11 @@ class Database:
     async def claim(self):
         return await self.request("POST", "/rest/v1/rpc/claim_telegram_job", json={})
 
+    async def begin_send(self, job):
+        return await self.request("POST", "/rest/v1/rpc/begin_telegram_send", json={
+            "p_earning_id": job["earning_id"], "p_lease_token": job["lease_token"]
+        })
+
     async def finish(self, job, channel=None, message=None, error=None):
         return await self.request("POST", "/rest/v1/rpc/finish_telegram_job", json={
             "p_earning_id": job["earning_id"], "p_lease_token": job["lease_token"],
