@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import {
   adjustPaymentRPC,
   fetchAllocations,
+  fetchEarnings,
   fetchPayments,
   fetchPlayers,
   recordPaymentRPC,
@@ -23,7 +24,7 @@ import {
   toISTDatetimeLocalValue,
 } from '@/lib/datetime';
 import { generateIdempotencyKey } from '@/lib/utils';
-import type { AllocationSummary, Payment, PaymentStatus, Player } from '@/types/database';
+import type { AllocationSummary, Earning, Payment, PaymentStatus, Player } from '@/types/database';
 import {
   Button,
   Card,
@@ -40,6 +41,7 @@ import { PaymentStatusBadge } from '@/components/shared/StatusBadge';
 export function DividendsPage() {
   const { isAuthorizedAdmin } = useAuth();
   const [allocations, setAllocations] = useState<AllocationSummary[]>([]);
+  const [earnings, setEarnings] = useState<Earning[]>([]);
   const [players, setPlayers] = useState<Player[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -68,7 +70,8 @@ export function DividendsPage() {
   async function loadData() {
     setLoading(true);
     try {
-      const [aData, pData] = await Promise.all([fetchAllocations(), fetchPlayers()]);
+      const [aData, pData, eData] = await Promise.all([fetchAllocations(), fetchPlayers(), fetchEarnings()]);
+      setEarnings(eData);
       setAllocations(aData);
       setPlayers(pData);
     } catch (err) {
@@ -104,6 +107,20 @@ export function DividendsPage() {
       { earned: 0, paid: 0, pending: 0 }
     );
   }, [filtered]);
+
+  // Team losses are counted once per active tournament, never per allocation.
+  // Individual player and paid-only views must not absorb team-level expenses.
+  const teamScope = playerFilter === 'all' && statusFilter !== 'paid' && statusFilter !== 'reversed';
+  const defeatDeduction = useMemo(() => {
+    if (!teamScope) return 0;
+    return earnings.reduce((sum, e) => {
+      if (e.status !== 'active' || e.tournament_result !== 'lost') return sum;
+      const day = getISTDayKey(e.earned_at);
+      if ((startDate && day < startDate) || (endDate && day > endDate)) return sum;
+      return sum + Math.max(0, -(e.team_net_paise ?? -(e.entry_fee_paise ?? 0)));
+    }, 0);
+  }, [earnings, teamScope, startDate, endDate]);
+  const adjustedPending = totals.pending - defeatDeduction;
 
   function openPaymentModal(alloc: AllocationSummary, fullPay: boolean) {
     setPayModalAlloc(alloc);
@@ -218,9 +235,10 @@ export function DividendsPage() {
         <Card>
           <CardContent className="p-4">
             <p className="text-xs text-zinc-400">Filtered Pending Balance</p>
-            <p className="mt-1 font-mono text-xl font-bold text-amber-400">
-              {formatPaiseToINR(totals.pending)}
+            <p className={`mt-1 font-mono text-xl font-bold ${adjustedPending < 0 ? 'text-red-400' : 'text-amber-400'}`}>
+              {loading ? '—' : formatPaiseToINR(adjustedPending)}
             </p>
+            {teamScope && <div className="mt-2 space-y-1 text-xs text-zinc-400"><p>Player pending: {formatPaiseToINR(totals.pending)}</p><p className="text-red-400">Defeat fees: {formatPaiseToINR(-defeatDeduction)}</p><p>Team balance only; individual dues unchanged.</p></div>}
           </CardContent>
         </Card>
       </div>
