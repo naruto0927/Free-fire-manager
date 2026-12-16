@@ -41,7 +41,7 @@ async def run():
                         state.update(ready=True, heartbeat=time.monotonic())
                         if job:
                             record, allocations = await db.tournament(job["earning_id"])
-                            channel, message = await asyncio.wait_for(publish(client, db, record, allocations), 100)
+                            channel, message = await asyncio.wait_for(publish(client, db, record, allocations, job), 100)
                             if not await db.finish(job, channel, message):
                                 log.warning("Job acknowledgement rejected; review publishing state")
                             delay = 0
