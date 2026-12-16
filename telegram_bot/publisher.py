@@ -1,0 +1,69 @@
+import asyncio
+from datetime import datetime
+from zoneinfo import ZoneInfo
+from pyrogram.enums import ParseMode
+from pyrogram.types import InputMediaPhoto
+from pyrogram.errors import MessageNotModified, MessageIdInvalid
+from image_processor import compose
+from config import CHANNEL_ID
+
+def money(value):
+    n = int(value or 0)
+    return f"{'-' if n < 0 else ''}₹{abs(n)//100:,}.{abs(n)%100:02d}"
+
+def caption(record, allocations):
+    date = datetime.fromisoformat(record["earned_at"].replace("Z","+00:00")).astimezone(ZoneInfo("Asia/Kolkata"))
+    result = record["tournament_result"]
+    lines = [
+        "🏆 FREE FIRE MAX | TOURNAMENT",
+        str(record.get("tournament_name") or "Tournament")[:120],
+        f"Result: {result.upper()} | Position: {record.get('position') or '—'}",
+        date.strftime("%d %b %Y, %I:%M %p IST"),
+        f"Prize: {money(record.get('prize_money_paise'))}",
+        f"Entry fee: {money(record.get('entry_fee_paise'))}",
+        f"Team net: {money(record.get('team_net_paise'))}",
+        f"Player pool: {money(record.get('amount_paise'))}",
+        "", "Player distributions:",
+    ]
+    if result == "lost":
+        lines.append("Team absorbs loss; no individual deductions.")
+    for row in allocations:
+        line = f"• {str(row['player_name_snapshot'])[:60]}: {money(row['share_paise'])}"
+        if len("\n".join(lines+[line])) > 780:
+            lines.append("… remaining players: see website")
+            break
+        lines.append(line)
+    if not allocations:
+        lines.append("None")
+    notes = str(record.get("description") or "").strip()
+    if notes:
+        lines.append("Notes: "+notes[:120])
+    return "\n".join(lines)[:970] + "\nID: " + str(record["id"])
+
+async def publish(client, db, record, allocations):
+    channel = int(record.get("telegram_channel_id") or CHANNEL_ID)
+    message = record.get("telegram_message_id")
+    if record["status"] != "active":
+        if message:
+            await client.delete_messages(channel, int(message))
+        return None, None
+    images = []
+    for key in ("standings_path", "certificate_path"):
+        if record.get(key):
+            images.append(await db.image(record[key]))
+    photo = await asyncio.to_thread(compose, images)
+    try:
+        body = caption(record, allocations)
+        if message:
+            try:
+                await client.edit_message_media(channel, int(message), InputMediaPhoto(photo, caption=body, parse_mode=ParseMode.DISABLED))
+                return channel, int(message)
+            except MessageNotModified:
+                return channel, int(message)
+            except MessageIdInvalid:
+                photo.seek(0)
+        # Telegram send and database acknowledgement are not one atomic transaction.
+        sent = await client.send_photo(CHANNEL_ID, photo, caption=body, parse_mode=ParseMode.DISABLED)
+        return CHANNEL_ID, sent.id
+    finally:
+        photo.close()
