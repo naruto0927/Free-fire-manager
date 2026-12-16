@@ -9,7 +9,7 @@ from pyrogram.errors import FloodWait
 from config import API_ID, API_HASH, BOT_TOKEN, PORT
 from database import Database
 from publisher import publish
-from owner import register_owner
+from owner import register_owner, set_owner_commands
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("tournament-worker")
@@ -36,6 +36,11 @@ async def run():
             db = Database(session)
             register_owner(client, db, state, lock)
             async with client:
+                try:
+                    if not await set_owner_commands(client):
+                        log.warning("Owner command menu registration returned false")
+                except Exception as exc:
+                    log.warning("Owner command menu registration failed: %s; use /setcommands after opening the private chat", type(exc).__name__)
                 while not stop.is_set():
                     job = None
                     delay = 10
