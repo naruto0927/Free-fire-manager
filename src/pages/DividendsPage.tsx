@@ -4,6 +4,8 @@ import { CheckCircle2, Wallet, History, SlidersHorizontal } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   adjustPaymentRPC,
+  deductPlayerPending,
+  fetchPlayerDeductions,
   fetchAllocations,
   fetchPayments,
   fetchPlayers,
@@ -23,7 +25,7 @@ import {
   toISTDatetimeLocalValue,
 } from '@/lib/datetime';
 import { generateIdempotencyKey } from '@/lib/utils';
-import type { AllocationSummary, Payment, PaymentStatus, Player } from '@/types/database';
+import type { AllocationSummary, Payment, PaymentStatus, Player, PlayerDeduction } from '@/types/database';
 import {
   Button,
   Card,
@@ -42,6 +44,14 @@ export function DividendsPage() {
   const [allocations, setAllocations] = useState<AllocationSummary[]>([]);
   const [players, setPlayers] = useState<Player[]>([]);
   const [loading, setLoading] = useState(true);
+
+  const [deductions,setDeductions] = useState<PlayerDeduction[]>([]);
+  const [deductOpen,setDeductOpen] = useState(false);
+  const [deductPlayer,setDeductPlayer] = useState('');
+  const [deductAmount,setDeductAmount] = useState('');
+  const [deductReason,setDeductReason] = useState('');
+  const [deductRequest,setDeductRequest] = useState('');
+  const [deductBusy,setDeductBusy] = useState(false);
 
   // Filters
   const [playerFilter, setPlayerFilter] = useState('all');
@@ -68,7 +78,8 @@ export function DividendsPage() {
   async function loadData() {
     setLoading(true);
     try {
-      const [aData, pData] = await Promise.all([fetchAllocations(), fetchPlayers()]);
+      const [aData, pData, dData] = await Promise.all([fetchAllocations(), fetchPlayers(), fetchPlayerDeductions()]);
+      setDeductions(dData);
       setAllocations(aData);
       setPlayers(pData);
     } catch (err) {
@@ -106,6 +117,7 @@ export function DividendsPage() {
   }, [filtered]);
 
   const defeatDeduction = filtered.reduce((sum, a) => sum + (a.loss_paise ?? 0), 0);
+  const customDeduction = filtered.reduce((sum,a)=>sum+(a.deduction_paise ?? 0),0);
   const adjustedPending = totals.pending;
   const playerNet = useMemo(() => {
     const result = new Map<string, number>();
@@ -113,6 +125,21 @@ export function DividendsPage() {
     return result;
   }, [allocations]);
   const payable = (a: AllocationSummary) => Math.max(0, Math.min(a.pending_paise, playerNet.get(a.player_id) ?? 0));
+
+  function openDeduction() {
+    setDeductPlayer(playerFilter==='all' ? '' : playerFilter);
+    setDeductAmount('');setDeductReason('');setDeductRequest(crypto.randomUUID());setDeductOpen(true);
+  }
+  async function saveDeduction() {
+    const amount=parseRupeesToPaise(deductAmount);
+    if(!deductPlayer || !amount || amount<1 || amount>(playerNet.get(deductPlayer) ?? 0) || deductReason.trim().length<3 || deductReason.trim().length>500) {
+      toast.error('Choose a player, valid unpaid amount and reason (3–500 characters).');return;
+    }
+    setDeductBusy(true);
+    try { await deductPlayerPending(deductPlayer,amount,deductReason.trim(),deductRequest); toast.success('Deduction recorded.');setDeductOpen(false);await loadData(); }
+    catch(err){toast.error(err instanceof Error ? err.message : 'Deduction failed');}
+    finally{setDeductBusy(false);}
+  }
 
   function openPaymentModal(alloc: AllocationSummary, fullPay: boolean) {
     setPayModalAlloc(alloc);
@@ -206,6 +233,7 @@ export function DividendsPage() {
 
   return (
     <div className="space-y-5">
+      {isAuthorizedAdmin && <div className="flex justify-end"><Button variant="danger" onClick={openDeduction} disabled={loading}>Deduct player earnings</Button></div>}
       {/* Filtered Summary Strip */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Card>
@@ -230,7 +258,7 @@ export function DividendsPage() {
             <p className={`mt-1 font-mono text-xl font-bold ${adjustedPending < 0 ? 'text-red-400' : 'text-amber-400'}`}>
               {loading ? '—' : formatPaiseToINR(adjustedPending)}
             </p>
-            <div className="mt-2 space-y-1 text-xs text-zinc-400"><p>Before defeat fees: {formatPaiseToINR(totals.pending + defeatDeduction)}</p><p className="text-red-400">Defeat fees: {formatPaiseToINR(-defeatDeduction)}</p><p>Player balances include loss shares.</p></div>
+            <div className="mt-2 space-y-1 text-xs text-zinc-400"><p>Before deductions: {formatPaiseToINR(totals.pending + defeatDeduction + customDeduction)}</p><p className="text-red-400">Defeat fees: {formatPaiseToINR(-defeatDeduction)}</p><p className="text-red-400">Custom deductions: {formatPaiseToINR(-customDeduction)}</p></div>
           </CardContent>
         </Card>
       </div>
@@ -316,7 +344,7 @@ export function DividendsPage() {
                         {a.tournament_name || 'Tournament Earning'}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-zinc-200">
-                        {formatPaiseToINR(a.share_paise)}{Boolean(a.loss_paise) && <p className="text-red-400">Loss: {formatPaiseToINR(-(a.loss_paise ?? 0))}</p>}
+                        {formatPaiseToINR(a.share_paise)}{Boolean(a.deduction_paise) && <p className="text-red-400">Deducted: {formatPaiseToINR(-(a.deduction_paise ?? 0))}</p>}{Boolean(a.loss_paise) && <p className="text-red-400">Loss: {formatPaiseToINR(-(a.loss_paise ?? 0))}</p>}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-emerald-400">
                         {formatPaiseToINR(a.paid_paise)}
@@ -368,6 +396,16 @@ export function DividendsPage() {
         </CardContent>
       </Card>
 
+      <Card><CardContent className="space-y-3 p-4"><h2 className="font-bold">Deduction history</h2>
+      {deductions.filter(d=>filtered.some(a=>a.allocation_id===d.allocation_id)).length===0 ? <p className="text-sm text-zinc-400">No deductions in this view.</p> : deductions.filter(d=>filtered.some(a=>a.allocation_id===d.allocation_id)).sort((a,b)=>b.created_at.localeCompare(a.created_at)).map(d=><div key={d.id} className="border-b border-zinc-800 pb-3 text-sm"><div className="flex justify-between gap-3"><strong>{allocations.find(a=>a.allocation_id===d.allocation_id)?.player_name_snapshot}</strong><span className="text-red-400">{formatPaiseToINR(-d.amount_paise)}</span></div><p className="break-words text-zinc-300">{d.reason}</p><p className="text-xs text-zinc-500">{formatISTDateTime(d.created_at)}</p></div>)}
+      </CardContent></Card>
+      <Modal open={deductOpen} onClose={()=>{if(!deductBusy)setDeductOpen(false);}} title="Deduct unpaid earnings" description="Only unpaid balances can be deducted. Existing payments remain unchanged.">
+      <div className="space-y-4"><div><Label>Player</Label><Select value={deductPlayer} onChange={e=>setDeductPlayer(e.target.value)} disabled={deductBusy}><option value="">Select player</option>{players.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</Select></div>
+      <p className="text-sm text-zinc-300">Available pending: {formatPaiseToINR(playerNet.get(deductPlayer) ?? 0)}</p>
+      <div><Label>Deduction amount (₹)</Label><Input inputMode="decimal" value={deductAmount} onChange={e=>setDeductAmount(e.target.value)} disabled={deductBusy}/></div>
+      <div><Label>Reason (required)</Label><Input value={deductReason} maxLength={500} onChange={e=>setDeductReason(e.target.value)} disabled={deductBusy}/></div>
+      <p className="text-sm">Balance after deduction: {formatPaiseToINR((playerNet.get(deductPlayer) ?? 0)-(parseRupeesToPaise(deductAmount) ?? 0))}</p>
+      <Button variant="danger" className="w-full" disabled={deductBusy} onClick={saveDeduction}>{deductBusy?'Saving…':'Confirm deduction'}</Button></div></Modal>
       {/* Record Full / Partial Payment Modal */}
       <Modal
         open={Boolean(payModalAlloc)}
