@@ -36,13 +36,13 @@ export function LoginPage() {
     <div className="flex min-h-screen flex-col items-center justify-center arena-shell px-4 py-12">
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center text-center">
-          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-red-600 to-orange-500 shadow-xl shadow-orange-950/50">
-            <Flame className="h-7 w-7 text-white" />
+          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-lg bg-gradient-to-br from-amber-500 to-yellow-300 shadow-xl shadow-amber-950/50">
+            <Flame className="h-7 w-7 text-slate-950" />
           </div>
           <h1 className="text-2xl font-extrabold tracking-tight text-zinc-100">
             Free Fire MAX
           </h1>
-          <p className="mt-1 text-sm font-medium text-orange-400">
+          <p className="mt-1 text-sm font-medium text-amber-400">
             Squad headquarters · Tournament management
           </p>
           <p className="mt-2 text-xs text-zinc-400">
@@ -51,7 +51,7 @@ export function LoginPage() {
         </div>
 
         {!isSupabaseConfigured && (
-          <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-200">
+          <div className="flex items-start gap-2.5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3.5 text-xs text-amber-200">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
             <div>
               <p className="font-semibold">Supabase credentials not configured</p>
