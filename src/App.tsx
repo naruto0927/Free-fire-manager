@@ -23,8 +23,8 @@ export default function App() {
           richColors
           toastOptions={{
             style: {
-              background: '#16161c',
-              border: '1px solid #27272f',
+              background: '#202631',
+              border: '1px solid #394150',
               color: '#f4f4f5',
             },
           }}
