@@ -13,7 +13,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = 'primary', size = 'md', type = 'button', ...props }, ref) => {
     const variants: Record<NonNullable<ButtonProps['variant']>, string> = {
       primary:
-        'bg-amber-400 text-slate-950 hover:bg-amber-300 shadow-lg shadow-orange-950/30 border border-orange-500/20',
+        'bg-amber-400 text-slate-950 hover:bg-amber-300 shadow-lg shadow-amber-950/30 border border-amber-500/20',
       secondary: 'bg-zinc-800 text-zinc-100 hover:bg-zinc-700 border border-zinc-700',
       outline: 'bg-transparent text-zinc-200 hover:bg-zinc-800/70 border border-zinc-700',
       ghost: 'bg-transparent text-zinc-300 hover:bg-zinc-800/70 hover:text-zinc-100',
@@ -23,8 +23,8 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 
     const sizes: Record<NonNullable<ButtonProps['size']>, string> = {
       sm: 'h-8 px-3 text-xs rounded-lg',
-      md: 'h-11 px-4 text-sm rounded-xl',
-      lg: 'h-11 px-5 text-sm rounded-xl',
+      md: 'h-11 px-4 text-sm rounded-lg',
+      lg: 'h-11 px-5 text-sm rounded-lg',
       icon: 'h-9 w-9 rounded-lg',
     };
 
@@ -33,7 +33,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         type={type}
         className={cn(
-          'inline-flex items-center justify-center gap-2 font-medium transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-orange-500/50 disabled:pointer-events-none disabled:opacity-50 active:scale-[0.99]',
+          'inline-flex items-center justify-center gap-2 font-medium transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-amber-500/50 disabled:pointer-events-none disabled:opacity-50 active:scale-[0.99]',
           variants[variant],
           sizes[size],
           className
@@ -52,7 +52,7 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
   return (
     <div
       className={cn(
-        'arena-card rounded-2xl border text-zinc-100',
+        'arena-card rounded-lg border text-zinc-100',
         className
       )}
       {...props}
@@ -100,7 +100,7 @@ export const Input = React.forwardRef<
   <input
     ref={ref}
     className={cn(
-      'flex h-12 w-full rounded-xl border border-zinc-800 bg-[#0c131e] px-3.5 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-orange-500/70 focus:outline-none focus:ring-2 focus:ring-orange-500/20 disabled:cursor-not-allowed disabled:opacity-50',
+      'flex h-12 w-full rounded-lg border border-zinc-800 bg-[#0c131e] px-3.5 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500/70 focus:outline-none focus:ring-2 focus:ring-amber-500/20 disabled:cursor-not-allowed disabled:opacity-50',
       className
     )}
     {...props}
@@ -115,7 +115,7 @@ export const Textarea = React.forwardRef<
   <textarea
     ref={ref}
     className={cn(
-      'flex min-h-[84px] w-full rounded-xl border border-zinc-800 bg-[#0c131e] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-orange-500/70 focus:outline-none focus:ring-2 focus:ring-orange-500/20 disabled:cursor-not-allowed disabled:opacity-50',
+      'flex min-h-[84px] w-full rounded-lg border border-zinc-800 bg-[#0c131e] px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500/70 focus:outline-none focus:ring-2 focus:ring-amber-500/20 disabled:cursor-not-allowed disabled:opacity-50',
       className
     )}
     {...props}
@@ -130,7 +130,7 @@ export const Select = React.forwardRef<
   <select
     ref={ref}
     className={cn(
-      'flex h-10 w-full rounded-xl border border-zinc-800 bg-[#0c131e] px-3 py-2 text-sm text-zinc-100 focus:border-orange-500/70 focus:outline-none focus:ring-2 focus:ring-orange-500/20 disabled:cursor-not-allowed disabled:opacity-50',
+      'flex h-10 w-full rounded-lg border border-zinc-800 bg-[#0c131e] px-3 py-2 text-sm text-zinc-100 focus:border-amber-500/70 focus:outline-none focus:ring-2 focus:ring-amber-500/20 disabled:cursor-not-allowed disabled:opacity-50',
       className
     )}
     {...props}
@@ -153,7 +153,7 @@ export function Badge({
     success: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
     warning: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
     danger: 'bg-red-500/15 text-red-400 border-red-500/30',
-    info: 'bg-orange-500/15 text-orange-400 border-orange-500/30',
+    info: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
   };
   return (
     <span
@@ -168,7 +168,7 @@ export function Badge({
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn('animate-pulse rounded-xl bg-zinc-800/70', className)} />;
+  return <div className={cn('animate-pulse rounded-lg bg-zinc-800/70', className)} />;
 }
 
 // ============================================================================
@@ -199,7 +199,7 @@ export function Modal({
     >
       <div
         className={cn(
-          'w-full max-h-[90vh] overflow-y-auto rounded-2xl border border-zinc-800 bg-[#141419] p-6 shadow-2xl',
+          'w-full max-h-[90vh] overflow-y-auto rounded-lg border border-zinc-800 bg-[#141b25] p-6 shadow-2xl',
           maxWidth
         )}
       >
