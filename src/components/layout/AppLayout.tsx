@@ -49,14 +49,14 @@ export function AppLayout() {
       {/* Desktop Sidebar */}
       <aside className="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-zinc-800/80 bg-[#111824]">
         <div className="flex h-16 items-center gap-3 border-b border-zinc-800/80 px-5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-red-600 to-orange-500 shadow-lg shadow-orange-950/50">
-            <Flame className="h-5 w-5 text-white" />
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-amber-500 to-yellow-300 shadow-lg shadow-amber-950/50">
+            <Flame className="h-5 w-5 text-slate-950" />
           </div>
           <div className="min-w-0">
             <p className="truncate text-sm font-bold tracking-tight text-zinc-100">
               Free Fire MAX
             </p>
-            <p className="truncate text-[11px] font-medium text-orange-400">
+            <p className="truncate text-[11px] font-medium text-amber-400">
               Squad Earnings Manager
             </p>
           </div>
@@ -70,9 +70,9 @@ export function AppLayout() {
               end={to === '/'}
               className={({ isActive }) =>
                 cn(
-                  'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all',
+                  'flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium transition-all',
                   isActive
-                    ? 'bg-gradient-to-r from-red-600/20 to-orange-500/15 text-orange-400 border border-orange-500/30'
+                    ? 'bg-gradient-to-r from-amber-500/20 to-yellow-400/10 text-amber-400 border border-amber-500/30'
                     : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100 border border-transparent'
                 )
               }
@@ -84,14 +84,14 @@ export function AppLayout() {
         </nav>
 
         <div className="border-t border-zinc-800/80 p-4">
-          <div className="mb-3 rounded-xl bg-zinc-900/80 px-3 py-2.5">
+          <div className="mb-3 rounded-lg bg-[#141b25]/80 px-3 py-2.5">
             <p className="text-[11px] uppercase tracking-wider text-zinc-500">{isAuthorizedAdmin ? 'Administrator' : 'Viewer · Read only'}</p>
             <p className="truncate text-xs font-medium text-zinc-200">{user?.email}</p>
           </div>
           <button
             type="button"
             onClick={() => signOut()}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900/60 px-3 py-2 text-xs font-medium text-zinc-300 transition hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-400"
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900/60 px-3 py-2 text-xs font-medium text-zinc-300 transition hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-400"
           >
             <LogOut className="h-3.5 w-3.5" />
             Sign Out
@@ -109,8 +109,8 @@ export function AppLayout() {
           <aside className="fixed inset-y-0 left-0 flex w-72 flex-col border-r border-zinc-800 bg-[#111824] shadow-2xl">
             <div className="flex h-16 items-center justify-between border-b border-zinc-800 px-5">
               <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-red-600 to-orange-500">
-                  <Flame className="h-4 w-4 text-white" />
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-amber-500 to-yellow-300">
+                  <Flame className="h-4 w-4 text-slate-950" />
                 </div>
                 <span className="text-sm font-bold text-zinc-100">FF MAX Manager</span>
               </div>
@@ -131,9 +131,9 @@ export function AppLayout() {
                   onClick={() => setMobileMenuOpen(false)}
                   className={({ isActive }) =>
                     cn(
-                      'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium',
+                      'flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium',
                       isActive
-                        ? 'bg-orange-500/15 text-orange-400 border border-orange-500/30'
+                        ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
                         : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100'
                     )
                   }
@@ -148,7 +148,7 @@ export function AppLayout() {
               <button
                 type="button"
                 onClick={() => signOut()}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs font-medium text-red-400"
+                className="flex w-full items-center justify-center gap-2 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs font-medium text-red-400"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 Sign Out
@@ -165,7 +165,7 @@ export function AppLayout() {
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="rounded-xl border border-zinc-800 p-2 text-zinc-300 hover:bg-zinc-900 lg:hidden"
+              className="rounded-lg border border-zinc-800 p-2 text-zinc-300 hover:bg-zinc-900 lg:hidden"
               aria-label="Open menu"
             >
               <Menu className="h-5 w-5" />
@@ -178,13 +178,13 @@ export function AppLayout() {
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="hidden sm:flex items-center gap-1.5 rounded-full border border-zinc-800 bg-[#141419] px-3 py-1 text-xs text-zinc-300">
-              <Clock className="h-3.5 w-3.5 text-orange-400" />
+            <div className="hidden sm:flex items-center gap-1.5 rounded-full border border-zinc-800 bg-[#141b25] px-3 py-1 text-xs text-zinc-300">
+              <Clock className="h-3.5 w-3.5 text-amber-400" />
               <span className="tabular-nums">{nowIST().format('DD MMM YYYY, hh:mm A')} IST</span>
             </div>
             {isAuthorizedAdmin && <NavLink
               to="/add-earnings"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-red-600 to-orange-500 px-3.5 py-2 text-xs font-semibold text-white shadow-md shadow-orange-950/30 transition hover:from-red-500 hover:to-orange-400"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-yellow-300 px-3.5 py-2 text-xs font-semibold text-slate-950 shadow-md shadow-amber-950/30 transition hover:from-amber-400 hover:to-yellow-200"
             >
               <PlusCircle className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Add Tournament</span>
@@ -208,8 +208,8 @@ export function AppLayout() {
               end={to === '/'}
               className={({ isActive }) =>
                 cn(
-                  'flex flex-col items-center gap-1 rounded-xl min-w-14 px-2 py-2 text-[11px] font-medium transition',
-                  isActive ? 'text-orange-400' : 'text-zinc-400'
+                  'flex flex-col items-center gap-1 rounded-lg min-w-14 px-2 py-2 text-[11px] font-medium transition',
+                  isActive ? 'text-amber-400' : 'text-zinc-400'
                 )
               }
             >
@@ -217,7 +217,7 @@ export function AppLayout() {
               <span>{to === '/' ? 'Home' : to === '/earnings' ? 'History' : label}</span>
             </NavLink>
           ))}
-          <button type="button" onClick={() => setMobileMenuOpen(true)} className="flex min-w-14 flex-col items-center gap-1 rounded-xl px-2 py-2 text-[11px] text-zinc-400" aria-label="More navigation"><Menu className="h-5 w-5" />More</button>
+          <button type="button" onClick={() => setMobileMenuOpen(true)} className="flex min-w-14 flex-col items-center gap-1 rounded-lg px-2 py-2 text-[11px] text-zinc-400" aria-label="More navigation"><Menu className="h-5 w-5" />More</button>
         </nav>
       </div>
     </div>
