@@ -11,6 +11,7 @@ import { PlayersPage } from '@/pages/PlayersPage';
 import { DividendsPage } from '@/pages/DividendsPage';
 import { StatisticsPage } from '@/pages/StatisticsPage';
 import { ReportsPage } from '@/pages/ReportsPage';
+import { MatchAnalysisPage } from '@/pages/MatchAnalysisPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 
 export default function App() {
@@ -43,6 +44,7 @@ export default function App() {
             <Route path="/earnings" element={<EarningsHistoryPage />} />
             <Route path="/players" element={<PlayersPage />} />
             <Route path="/dividends" element={<DividendsPage />} />
+            <Route path="/match-analysis" element={<MatchAnalysisPage />} />
             <Route path="/statistics" element={<StatisticsPage />} />
             <Route path="/reports" element={<ReportsPage />} />
             <Route path="/settings" element={<ProtectedRoute adminOnly><SettingsPage /></ProtectedRoute>} />
