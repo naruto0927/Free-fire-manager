@@ -47,7 +47,10 @@ const TOURNAMENT_CATEGORIES = [
 export function AddEarningsPage() {
   const navigate = useNavigate();
   const [params]=useSearchParams();
-  const sessionId=params.get('session')||'';
+  const [sessionId,setSessionId]=useState(params.get('session')||'');
+  const [pendingSessions,setPendingSessions]=useState<{id:string;title:string;match_date:string}[]>([]);
+  const [openAnalysis,setOpenAnalysis]=useState(false);
+  useEffect(()=>{supabase.from('match_sessions').select('id,title,match_date').is('earning_id',null).order('created_at',{ascending:false}).then(({data,error})=>{if(error){toast.error('Could not load optional match sessions');return;}setPendingSessions(data??[]);});},[]);
   const [sessionReady,setSessionReady]=useState(!sessionId);
   const [activePlayers, setActivePlayers] = useState<Player[]>([]);
   const [settings, setSettings] = useState<AppSettings | null>(null);
@@ -157,7 +160,7 @@ export function AddEarningsPage() {
       setOutsideConfirmed(false);
       setIdempotencyKey(generateIdempotencyKey('earn'));
       const id = saved?.earning_id;
-      navigate(typeof id === 'string' ? '/match-analysis?tournament='+encodeURIComponent(id) : '/earnings');
+      navigate(openAnalysis && typeof id === 'string' ? '/match-analysis?tournament='+encodeURIComponent(id) : '/earnings');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to save earning');
     } finally {
@@ -165,7 +168,7 @@ export function AddEarningsPage() {
     }
   }
 
-  if (!sessionReady && !loading) return <Card><CardContent><p>Loading or unavailable tournament session.</p><Button onClick={()=>navigate('/match-analysis')}>Back to Match Analysis</Button></CardContent></Card>;
+  
   if (loading) {
     return <Skeleton className="h-96 w-full" />;
   }
@@ -183,6 +186,7 @@ export function AddEarningsPage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleValidateAndConfirm} className="space-y-4">
+            <div className="space-y-2 rounded-lg border border-zinc-700 p-3"><Label htmlFor="matchSession">Link existing match analysis (optional)</Label><Select id="matchSession" value={sessionId} disabled={submitting} onChange={e=>{setSessionId(e.target.value);setSessionReady(!e.target.value);}}><option value="">No match analysis — record result only</option>{pendingSessions.map(s=><option key={s.id} value={s.id}>{s.title} · {s.match_date}</option>)}</Select><p className="text-xs text-zinc-400">Select a pending session to finalize its saved matches, or leave unlinked. You can attach new matches later from Tournament History.</p><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={openAnalysis} onChange={e=>setOpenAnalysis(e.target.checked)}/> Open Match Analysis after saving</label></div>
             <fieldset className="space-y-2"><legend className="text-sm font-semibold">Match result</legend><div className="grid grid-cols-2 gap-3">{(['won','lost'] as const).map(value => <button key={value} type="button" aria-pressed={result===value} onClick={()=>setResult(value)} className={`rounded-2xl border p-4 text-left transition ${result===value ? (value==='won' ? 'border-emerald-400 bg-emerald-500/15 text-emerald-300' : 'border-red-400 bg-red-500/15 text-red-300') : 'border-zinc-700 text-zinc-400'}`}><span className="block text-lg font-bold">{value==='won' ? 'Victory' : 'Defeat'}</span><span className="text-xs">{value==='won' ? 'Prize received' : 'Team absorbs loss'}</span></button>)}</div></fieldset>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
@@ -306,7 +310,7 @@ export function AddEarningsPage() {
               </Button>
               <Button
                 type="submit"
-                disabled={!valid || activePlayers.length === 0}
+                disabled={!sessionReady || !valid || activePlayers.length === 0}
               >
                 <CheckCircle2 className="h-4 w-4" />
                 Review & save
@@ -405,7 +409,7 @@ export function AddEarningsPage() {
         onConfirm={handleSaveConfirmed}
         loading={submitting}
         title="Confirm Tournament & Dividend Allocation"
-        description={`Save team net ${formatPaiseToINR(teamNet)} and player distribution ${formatPaiseToINR(amountPaise ?? 0)}? Losses affect team earnings only.`}
+        description={`Save team net ${formatPaiseToINR(teamNet)} and player distribution ${formatPaiseToINR(amountPaise ?? 0)}? Losses are deducted using the active player roster.`}
         confirmLabel="Confirm & Save"
       >
         <div className="rounded-xl border border-zinc-800 bg-[#0d0d11] p-3 text-xs space-y-1.5">
