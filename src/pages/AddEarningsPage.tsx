@@ -126,7 +126,7 @@ export function AddEarningsPage() {
     try {
       const standingsPath = standings ? await uploadEvidence(standings) : undefined;
       const certificatePath = certificate ? await uploadEvidence(certificate) : undefined;
-      await recordTournamentRPC({
+      const saved = await recordTournamentRPC({
         standingsPath, certificatePath,
         prizeMoneyPaise: prizePaise, entryFeePaise: feePaise, result, position: positionNumber,
         tournamentName,
@@ -145,7 +145,8 @@ export function AddEarningsPage() {
       setDescription('');
       setOutsideConfirmed(false);
       setIdempotencyKey(generateIdempotencyKey('earn'));
-      navigate('/earnings');
+      const id = saved?.earning_id;
+      navigate(typeof id === 'string' ? '/match-analysis?tournament='+encodeURIComponent(id) : '/earnings');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to save earning');
     } finally {
