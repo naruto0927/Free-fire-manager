@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { uploadEvidence } from '@/services/evidence';
 import { EvidenceInput, EvidenceImage } from '@/components/shared/TournamentEvidence';
 import { useAuth } from '@/contexts/AuthContext';
@@ -392,6 +393,7 @@ export function EarningsHistoryPage() {
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">
                         <div className="inline-flex items-center gap-1">
+                          <Link to={"/match-analysis?tournament="+encodeURIComponent(entry.id)} className="rounded-lg px-2 py-1 text-xs font-semibold text-amber-400 hover:bg-zinc-800">Matches</Link>
                           <Button
                             variant="ghost"
                             size="icon"
@@ -473,6 +475,7 @@ export function EarningsHistoryPage() {
       >
         {selectedEarning && (
           <div className="space-y-4">
+            <Link to={"/match-analysis?tournament="+encodeURIComponent(selectedEarning.id)} className="inline-flex rounded-lg border border-amber-500/40 px-3 py-2 text-sm font-semibold text-amber-400">View match analysis</Link>
             <div className="grid grid-cols-2 gap-3 rounded-xl border border-zinc-800 bg-[#0d0d11] p-4 text-xs sm:grid-cols-3">
               <div>
                 <p className="text-zinc-400">Team net</p>
