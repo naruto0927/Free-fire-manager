@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams, Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/lib/supabase';
@@ -15,7 +16,7 @@ const blank=():Row=>({name:'',player_id:'',kills:'',assists:'',damage:'',revival
 const norm=(v:string)=>v.normalize('NFKC').toLowerCase().replace(/[^a-z0-9]/g,'');
 function matchPlayer(name:string,players:Player[]){
  const n=norm(name);if(!n)return '';
- const aliases=n==='vlnkrishna'||n==='vpnkrishna'?['vpnkrishna']: [n];
+ const aliases=[n];
  const matches=players.filter(p=>[p.name,p.free_fire_ign||''].some(v=>aliases.includes(norm(v))));
  return matches.length===1?matches[0].id:'';
 }
@@ -24,7 +25,7 @@ type OCRWorker={recognize:(c:HTMLCanvasElement)=>Promise<{data:{text:string}}>;t
 type OCRLib={createWorker:(lang:string)=>Promise<OCRWorker>};
 let ocrLoad:Promise<OCRLib>|undefined;
 function loadOCR():Promise<OCRLib>{
- if(!ocrLoad)ocrLoad=new Promise((resolve,reject)=>{
+ if(!ocrLoad)ocrLoad=new Promise<OCRLib>((resolve,reject)=>{
   const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';script.async=true;
   script.onload=()=>{const lib=(window as unknown as {Tesseract?:OCRLib}).Tesseract;if(lib)resolve(lib);else reject(new Error('OCR engine unavailable'));};
   script.onerror=()=>{script.remove();reject(new Error('OCR download failed'));};document.head.appendChild(script);
@@ -64,14 +65,17 @@ async function getMatches():Promise<Match[]>{
 const fields=[['kills','Kills'],['assists','Assists'],['damage','Damage'],['revivals','Revivals'],['survival_seconds','Survival (sec)']] as const;
 export function MatchAnalysisPage(){
  const {isAuthorizedAdmin}=useAuth();
+ const [params]=useSearchParams();
+ const linkedId=params.get('tournament')||'';
  const [players,setPlayers]=useState<Player[]>([]),[earnings,setEarnings]=useState<Earning[]>([]),[matches,setMatches]=useState<Match[]>([]);
  const [drafts,setDrafts]=useState<Draft[]>([]),[points,setPoints]=useState(DEFAULT_POINTS.map(String)),[label,setLabel]=useState(''),[earning,setEarning]=useState(''),[date,setDate]=useState(()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())),[busy,setBusy]=useState(false),[loaded,setLoaded]=useState(false),[progress,setProgress]=useState(''),[filter,setFilter]=useState('');
  const lock=useRef(false);
  async function refresh(){const [p,e,m]=await Promise.all([fetchPlayers(),fetchEarnings(),getMatches()]);setPlayers(p);setEarnings(e);setMatches(m);setLoaded(true);}
  useEffect(()=>{refresh().catch(e=>toast.error(e.message||'Could not load match analysis'));},[]);
+ useEffect(()=>{if(!loaded||!linkedId)return;setFilter(linkedId);const t=earnings.find(e=>e.id===linkedId);if(t){setEarning(t.id);setLabel(t.tournament_name||'Tournament '+t.earned_at.slice(0,10));setDate(new Date(t.earned_at).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}));}},[loaded,linkedId,earnings]);
  const names=useMemo(()=>new Map(players.map(p=>[p.id,p.name])),[players]);
  const visible=matches.filter(m=>!filter|| (m.earning_id||m.tournament_label)===filter);
- const groups=Array.from(new Map(matches.map(m=>[m.earning_id||m.tournament_label,m.tournament_label])));
+ const groups=Array.from(new Map([...earnings.map(e=>[e.id,e.tournament_name||'Tournament '+e.earned_at.slice(0,10)] as [string,string]),...matches.filter(m=>!m.earning_id).map(m=>[m.tournament_label,m.tournament_label] as [string,string])]));
  const leaderboard=useMemo(()=>{
   const map=new Map<string,Stat&{matches:number}>();
   for(const m of visible)for(const s of m.player_stats){const a=map.get(s.player_id)||{player_id:s.player_id,kills:0,assists:0,damage:0,revivals:0,survival_seconds:0,matches:0};for(const [key] of fields)a[key]+=s[key];a.matches++;map.set(s.player_id,a);}
@@ -94,6 +98,7 @@ export function MatchAnalysisPage(){
  function score(d:Draft){const k=d.rows.reduce((s,r)=>s+(int(r.kills,100)||0),0);return k+(int(points[Number(d.placement)-1]||'',1000)||0);}
  async function save(){
   if(lock.current||!loaded||!drafts.length)return;
+  if(linkedId&&earning!==linkedId){toast.error('Linked tournament unavailable');return;}
   const title=label.trim();if(!title||!date||points.some(p=>!Number.isFinite(int(p,1000)))){toast.error('Enter tournament, date and valid scoring rules');return;}
   const payload=[];
   for(const d of drafts){
@@ -118,7 +123,7 @@ export function MatchAnalysisPage(){
   const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='match-performance.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
  return <div className="space-y-5"><Card className="arena-hero"><CardContent><h2 className="text-2xl font-bold text-amber-400">Match Analysis</h2><p className="text-sm text-zinc-300">Battle Royale • 1 point per kill • guest kills count for team only</p></CardContent></Card>
- {isAuthorizedAdmin&&<Card><CardContent className="space-y-4"><h3 className="font-bold">Import match screenshots</h3><Label>Link tournament (optional)</Label><Select value={earning} onChange={e=>{setEarning(e.target.value);const t=earnings.find(x=>x.id===e.target.value);if(t)setLabel(t.tournament_name||'Tournament '+t.earned_at.slice(0,10));}} disabled={busy}><option value="">Standalone analysis</option>{earnings.map(e=><option key={e.id} value={e.id}>{e.tournament_name||'Tournament'} · {e.earned_at.slice(0,10)}</option>)}</Select><Label>Tournament name / group</Label><Input value={label} onChange={e=>setLabel(e.target.value)} disabled={busy}/><Label>Match date (IST)</Label><Input type="date" value={date} onChange={e=>setDate(e.target.value)} disabled={busy}/>
+ {isAuthorizedAdmin&&<Card><CardContent className="space-y-4"><h3 className="font-bold">Import match screenshots</h3>{linkedId&&<p className="text-sm text-amber-400">Linked tournament · <Link to="/earnings" className="underline">Back to tournament history</Link></p>}<Label>Link tournament (optional)</Label><Select value={earning} onChange={e=>{setEarning(e.target.value);setFilter(e.target.value);const t=earnings.find(x=>x.id===e.target.value);if(t){setLabel(t.tournament_name||'Tournament '+t.earned_at.slice(0,10));setDate(new Date(t.earned_at).toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}));}}} disabled={busy||Boolean(linkedId)}><option value="">Standalone analysis</option>{earnings.map(e=><option key={e.id} value={e.id}>{e.tournament_name||'Tournament'} · {e.earned_at.slice(0,10)}</option>)}</Select><Label>Tournament name / group</Label><Input value={label} onChange={e=>setLabel(e.target.value)} disabled={busy}/><Label>Match date (IST)</Label><Input type="date" value={date} onChange={e=>setDate(e.target.value)} disabled={busy}/>
  <details><summary className="cursor-pointer text-amber-400">Customize placement points for this batch</summary><div className="grid grid-cols-3 sm:grid-cols-6 gap-2 mt-3">{points.map((p,i)=><div key={i}><Label>#{i+1}</Label><Input type="number" min={0} max={1000} value={p} onChange={e=>setPoints(ps=>ps.map((x,j)=>i===j?e.target.value:x))} disabled={busy}/></div>)}</div><Button variant="outline" onClick={()=>setPoints(DEFAULT_POINTS.map(String))} disabled={busy}>Reset</Button></details>
  <Input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={busy||!loaded} onChange={e=>{void upload(e.target.files);e.target.value='';}}/><p className="text-xs text-zinc-400">{progress||'Review OCR fields before saving. Missing readings must be corrected. Screenshots are processed locally; only their SHA-256 fingerprint and confirmed statistics are saved.'}</p>
  {drafts.map(d=><div key={d.hash} className="space-y-3 border border-zinc-700 p-3 rounded-lg"><div className="flex justify-between gap-2"><strong className="break-all">{d.file}</strong><Button variant="ghost" disabled={busy} onClick={()=>setDrafts(ds=>ds.filter(x=>x.hash!==d.hash))}>Remove</Button></div><Label>Placement</Label><Input type="number" min={1} max={12} value={d.placement} disabled={busy} onChange={e=>setDrafts(ds=>ds.map(x=>x.hash===d.hash?{...x,placement:e.target.value}:x))}/>
