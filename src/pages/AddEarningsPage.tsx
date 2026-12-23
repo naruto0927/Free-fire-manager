@@ -1,8 +1,9 @@
 import { uploadEvidence } from '@/services/evidence';
 import { EvidenceInput } from '@/components/shared/TournamentEvidence';
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, Users, IndianRupee, Clock } from 'lucide-react';
+import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 import { fetchActivePlayers, fetchAppSettings, recordTournamentRPC } from '@/services/api';
 import {
@@ -45,6 +46,9 @@ const TOURNAMENT_CATEGORIES = [
 
 export function AddEarningsPage() {
   const navigate = useNavigate();
+  const [params]=useSearchParams();
+  const sessionId=params.get('session')||'';
+  const [sessionReady,setSessionReady]=useState(!sessionId);
   const [activePlayers, setActivePlayers] = useState<Player[]>([]);
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [loading, setLoading] = useState(true);
@@ -75,6 +79,8 @@ export function AddEarningsPage() {
       .finally(() => setLoading(false));
   }, []);
 
+  useEffect(()=>{if(!sessionId){setSessionReady(true);return;}let cancelled=false;setSessionReady(false);supabase.from('match_sessions').select('id,title,match_date,earning_id').eq('id',sessionId).single().then(({data,error})=>{if(cancelled)return;if(error||!data){toast.error('Tournament session unavailable');return;}if(data.earning_id){navigate('/match-analysis?tournament='+encodeURIComponent(data.earning_id),{replace:true});return;}setTournamentName(data.title);setEarnedAtLocal(data.match_date+'T12:00');setSessionReady(true);});return()=>{cancelled=true;};},[sessionId,navigate]);
+
   const prizePaise = result === 'lost' ? 0 : parseRupeesToPaise(amountInput);
   const feePaise = /^0(?:\.0{1,2})?$/.test(feeInput.trim()) ? 0 : parseRupeesToPaise(feeInput);
   const positionNumber = position === '' ? null : Number(position);
@@ -103,6 +109,7 @@ export function AddEarningsPage() {
 
   function handleValidateAndConfirm(e: React.FormEvent) {
     e.preventDefault();
+    if (!sessionReady) {toast.error('Tournament session unavailable');return;}
     if (!valid) {
       toast.error('Enter valid prize money, entry fee and position.');
       return;
@@ -121,12 +128,16 @@ export function AddEarningsPage() {
   }
 
   async function handleSaveConfirmed() {
-    if (!valid || prizePaise === null || feePaise === null) return;
+    if (!sessionReady || !valid || prizePaise === null || feePaise === null) return;
     setSubmitting(true);
     try {
       const standingsPath = standings ? await uploadEvidence(standings) : undefined;
       const certificatePath = certificate ? await uploadEvidence(certificate) : undefined;
-      const saved = await recordTournamentRPC({
+      let saved;
+      if(sessionId){
+        const {data,error}=await supabase.rpc('finalize_match_session',{p_session_id:sessionId,p_prize_money_paise:prizePaise,p_entry_fee_paise:feePaise,p_tournament_result:result,p_position:positionNumber,p_standings_path:standingsPath||null,p_certificate_path:certificatePath||null,p_tournament_type:tournamentType,p_description:description,p_earned_at:earnedAtISO,p_is_outside_session:!isInWindow});
+        if(error)throw new Error(error.message);saved=data;
+      }else saved = await recordTournamentRPC({
         standingsPath, certificatePath,
         prizeMoneyPaise: prizePaise, entryFeePaise: feePaise, result, position: positionNumber,
         tournamentName,
@@ -154,6 +165,7 @@ export function AddEarningsPage() {
     }
   }
 
+  if (!sessionReady && !loading) return <Card><CardContent><p>Loading or unavailable tournament session.</p><Button onClick={()=>navigate('/match-analysis')}>Back to Match Analysis</Button></CardContent></Card>;
   if (loading) {
     return <Skeleton className="h-96 w-full" />;
   }
@@ -163,7 +175,7 @@ export function AddEarningsPage() {
       {/* Entry Form */}
       <Card className="lg:col-span-3">
         <CardHeader>
-          <CardTitle>Record tournament</CardTitle>
+          <CardTitle>{sessionId?'Finalize tournament result':'Record tournament'}</CardTitle>{sessionId&&<p className="text-sm text-amber-400">Existing match statistics will be linked automatically. Confirm the actual tournament time; noon is a placeholder.</p>}
           <CardDescription>
             Amounts are stored in exact integer paise and split equally among all currently active
             squad players.
@@ -256,6 +268,7 @@ export function AddEarningsPage() {
                   id="tournamentName"
                   placeholder="e.g. Evening Scrims Lobby #4"
                   value={tournamentName}
+                  disabled={Boolean(sessionId)}
                   onChange={(e) => setTournamentName(e.target.value)}
                 />
               </div>
